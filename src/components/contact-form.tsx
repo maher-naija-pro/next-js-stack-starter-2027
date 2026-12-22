@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -20,14 +21,23 @@ export function ContactForm() {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitSuccessful },
+    formState: { errors, isSubmitSuccessful, submitCount },
   } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
+    defaultValues: { name: '', email: '' },
   });
+
+  // Reset after the submit settles, not inside onSubmit: since react-hook-form 7.9x a
+  // reset() during submission cancels the final isSubmitSuccessful update.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: submitCount re-triggers the reset on every new submit
+  useEffect(() => {
+    if (isSubmitSuccessful) {
+      reset(undefined, { keepIsSubmitSuccessful: true, keepSubmitCount: true });
+    }
+  }, [isSubmitSuccessful, submitCount, reset]);
 
   const onSubmit = (values: ContactValues) => {
     console.log('Submitted:', values);
-    reset();
   };
 
   return (

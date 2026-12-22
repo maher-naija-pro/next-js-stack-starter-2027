@@ -2,7 +2,7 @@
 
 An opinionated, production-proven stack. Each pick is a current default rather than a bleeding-edge gamble.
 
-> **Latest versions verified July 2026** via web search. See the **Latest version** column below.
+> **Core stack versions updated December 2026** to the latest stable releases installed in `package.json` (Optional Additions last verified July 2026). See the **Latest version** column below.
 
 This doc is split in two:
 - **Mandatory Core Stack** — everything needed to actually build, test, and ship any app on this stack, regardless of features.
@@ -12,21 +12,21 @@ This doc is split in two:
 
 | Layer | Pick | Latest version | Why |
 |---|---|---|---|
-| **Framework** | Next.js (App Router) + React | Next.js **16.3** (Jun 2026) · React **19.2.7** (Jun 2026) | Server Components, Server Actions, streaming. The App Router is the default, not experimental. |
-| **Language** | TypeScript (strict) | **7.0** (Jul 2026) | Non-negotiable for a starter you'll build on. v7 ships the native (Go) compiler. |
-| **Styling** | Tailwind CSS v4 | **4.3.2** (Jun 2026) | Faster engine, CSS-first config. |
-| **UI components** | shadcn/ui | **4.13.0** (Jul 2026) | Copy-in components you own (Radix + Tailwind), not a locked dependency. |
+| **Framework** | Next.js (App Router) + React | Next.js **16.5.3** (Dec 2026) · React **19.3.1** (Oct 2026) | Server Components, Server Actions, streaming. The App Router is the default, not experimental. |
+| **Language** | TypeScript (strict) | **7.1.2** (Dec 2026) | Non-negotiable for a starter you'll build on. v7 ships the native (Go) compiler. |
+| **Styling** | Tailwind CSS v4 | **4.3.5** (Nov 2026) | Faster engine, CSS-first config. |
+| **UI components** | shadcn/ui | **4.24.1** (Dec 2026) | Copy-in components you own (Radix + Tailwind), not a locked dependency. |
 | **Database** | PostgreSQL | **18.4** (May 2026) | The safe default. Self-host via the Docker Compose setup below (no SaaS needed) — Neon/Supabase are *optional* SaaS hosts if you'd rather not run it yourself. **UUIDv7 is native in Postgres 18** — use it for time-sortable, index-friendly primary keys. |
-| **ORM** | Prisma ORM | **7.8.0** (Apr 2026) | Best-in-class type safety and DX, schema-first migrations, biggest ecosystem. The v7 rewrite dropped the Rust engine (bundle 14MB → 1.6MB, cold starts ~90ms). Drizzle **0.45.2** (Mar 2026) is the SQL-first, edge-light alternative. |
-| **Auth** | Better Auth | **1.6.23** (Jun 2026) | Self-hosted, no SaaS. TS-first library running in-app against your own Postgres via the Prisma adapter — MIT, fully free, no feature paywalls. Built-in 2FA, passkeys/WebAuthn, org/RBAC, rate-limiting & CSRF. Vercel-backed since 2026 (Auth.js/NextAuth is now maintenance-only). Keycloak is the heavyweight self-hosted alternative if you need enterprise SSO/LDAP federation. |
-| **Data/state** | TanStack Query (client) + Server Actions | **5.101.2** (Jun 2026) | Server Actions for mutations, Query for client-side caching. |
-| **Client state** | Zustand (global) + nuqs (URL) + @xstate/store (flows) | Zustand **5.0.14** (May 2026) · nuqs **2.9.0** (Jun 2026) · @xstate/store **4.2.1** (Jun 2026) | Match the tool to the kind of state: **Zustand** for global client state (~1KB, no provider, RSC-friendly store factory); **nuqs** for type-safe URL state (filters/tabs/pagination, first-class App Router + RSC); **@xstate/store** for multi-step wizards/checkout (event-driven, <1KB) — escalate to full **XState v5** when a flow needs guards, parallel states, or actors. |
-| **Validation** | Zod | **4.4.3** (May 2026) | Schema validation shared between client, server, and forms. |
-| **Forms** | React Hook Form + Zod | **7.81.0** (Jul 2026) | Standard pairing. |
-| **Testing** | Vitest (unit) + Playwright (e2e) | Vitest **4.1.10** (Jul 2026) · Playwright **1.61.1** (Jun 2026) | Vitest is fast and Jest-compatible; Playwright is the e2e standard. |
-| **API mocking (tests)** | MSW | **2.15.0** (Jul 2026) | Network-level mocking for Vitest + Playwright. |
-| **Test data** | @faker-js/faker + Prisma seed | **10.5.0** (2026) | Type-safe, reproducible seed/fixture data for dev and tests. |
-| **Linting/format** | Biome | **2.5.3** (Jul 2026) | One fast Rust tool replacing ESLint + Prettier: single `biome.json`, ~25–56× faster, zero-dependency (smaller supply-chain surface). ESLint **10.6.0** + Prettier **3.9.5** is the alternative if you need `eslint-config-next`'s fuller `jsx-a11y`/React-Hooks rule coverage. |
+| **ORM** | Prisma ORM | **7.10.1** (Oct 2026) | Best-in-class type safety and DX, schema-first migrations, biggest ecosystem. The v7 rewrite dropped the Rust engine (bundle 14MB → 1.6MB, cold starts ~90ms). Drizzle **0.45.2** (Mar 2026) is the SQL-first, edge-light alternative. |
+| **Auth** | Better Auth | **1.7.31** (Dec 2026) | Self-hosted, no SaaS. TS-first library running in-app against your own Postgres via the Prisma adapter — MIT, fully free, no feature paywalls. Built-in 2FA, passkeys/WebAuthn, org/RBAC, rate-limiting & CSRF. Vercel-backed since 2026 (Auth.js/NextAuth is now maintenance-only). Keycloak is the heavyweight self-hosted alternative if you need enterprise SSO/LDAP federation. |
+| **Data/state** | TanStack Query (client) + Server Actions | **5.108.9** (Dec 2026) | Server Actions for mutations, Query for client-side caching. |
+| **Client state** | Zustand (global) + nuqs (URL) + @xstate/store (flows) | Zustand **5.1.0** (Nov 2026) · nuqs **2.10.3** (Nov 2026) · @xstate/store **4.3.0** (Oct 2026) | Match the tool to the kind of state: **Zustand** for global client state (~1KB, no provider, RSC-friendly store factory); **nuqs** for type-safe URL state (filters/tabs/pagination, first-class App Router + RSC); **@xstate/store** for multi-step wizards/checkout (event-driven, <1KB) — escalate to full **XState v5** when a flow needs guards, parallel states, or actors. |
+| **Validation** | Zod | **4.6.7** (Oct 2026) | Schema validation shared between client, server, and forms. |
+| **Forms** | React Hook Form + Zod | **7.94.0** (Dec 2026) | Standard pairing. |
+| **Testing** | Vitest (unit) + Playwright (e2e) | Vitest **5.1.2** (Nov 2026) · Playwright **1.66.1** (Dec 2026) | Vitest is fast and Jest-compatible; Playwright is the e2e standard. |
+| **API mocking (tests)** | MSW | **3.0.13** (Dec 2026) | Network-level mocking for Vitest + Playwright. |
+| **Test data** | @faker-js/faker + Prisma seed | **10.6.0** (Aug 2026) | Type-safe, reproducible seed/fixture data for dev and tests. |
+| **Linting/format** | Biome | **2.6.11** (Dec 2026) | One fast Rust tool replacing ESLint + Prettier: single `biome.json`, ~25–56× faster, zero-dependency (smaller supply-chain surface). ESLint **10.6.0** + Prettier **3.9.5** is the alternative if you need `eslint-config-next`'s fuller `jsx-a11y`/React-Hooks rule coverage. |
 | **Containerization** | Docker + Docker Compose | Docker Engine **29.6.1** (Jun 2026) · Compose **v2** plugin (`docker compose`) | Reproducible local dev and self-hosting. Pair with Next.js `output: 'standalone'` for a lean multi-stage image. Compose orchestrates app + Postgres locally. |
 
 ## Optional Additions
