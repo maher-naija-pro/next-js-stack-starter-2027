@@ -2,6 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { useI18n } from '@/i18n/client';
+
 async function fetchExample(): Promise<{ message: string }> {
   const res = await fetch('/api/example');
   if (!res.ok) throw new Error('Request failed');
@@ -9,13 +11,14 @@ async function fetchExample(): Promise<{ message: string }> {
 }
 
 export function ExampleQuery() {
+  const { messages } = useI18n();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['example'],
     queryFn: fetchExample,
   });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (isError) return <p className="text-sm text-destructive">Failed to load.</p>;
+  if (isLoading) return <p className="text-sm text-muted-foreground">{messages.common.loading}</p>;
+  if (isError) return <p className="text-sm text-destructive">{messages.demo.loadFailed}</p>;
 
   return (
     <p data-testid="query-result" className="text-sm">

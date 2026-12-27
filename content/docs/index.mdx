@@ -1,0 +1,40 @@
+---
+title: Getting started
+description: Run the starter locally and find your way around.
+---
+
+## Run it
+
+```bash
+pnpm install
+cp .env.example .env        # then set BETTER_AUTH_SECRET
+docker compose up -d --wait postgres
+pnpm db:migrate
+pnpm db:seed
+pnpm dev                    # http://localhost:5002
+```
+
+The first `docker compose up` builds the Postgres image, which adds pgvector and pgBackRest to the
+official one.
+
+| Account | Password | Role |
+| --- | --- | --- |
+| `demo@example.com` | `DemoPassword123!` | User, owner of the "Acme" organization |
+| `admin@example.com` | `AdminPassword123!` | Admin, member of "Acme" |
+
+Without an email provider, emails are printed in the server logs: that is where you find
+verification, password reset and invitation links.
+
+## Where things are
+
+| Path | Content |
+| --- | --- |
+| `src/app/(app)` | Signed-in pages: dashboard, files, organization, billing, settings, admin |
+| `src/app/api` | Route handlers; the public API is in `api/v1` |
+| `src/lib` | Server code, one module per feature |
+| `src/jobs` | Background job handlers |
+| `src/i18n/messages` | Interface texts, in English and French |
+| `content` | This documentation and the blog |
+
+`Item` is the example entity. It goes through every layer (table, import, export, search, API), so
+copying it is the quickest way to add your own.

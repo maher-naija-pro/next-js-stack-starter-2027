@@ -1,0 +1,38 @@
+---
+title: Jobs and notifications
+description: Background work, scheduled tasks, emails and real-time notifications on Postgres.
+---
+
+## Background jobs
+
+[pg-boss](https://github.com/timgit/pg-boss) stores jobs in Postgres, in its own `pgboss` schema.
+
+1. Declare the payload and the retry policy in `src/lib/queue.ts`.
+2. Write the handler and register it in `src/jobs/index.ts`.
+3. Call `await enqueue('my.job', payload)`.
+
+Workers run inside the Next.js server. On larger deployments, set `JOBS_WORKER_ENABLED=false` on the
+instances that serve HTTP and keep it on one or more others.
+
+<Callout type="warn" title="Serverless hosting">
+Workers need a process that keeps running. On a platform that freezes functions between requests,
+such as Vercel, jobs are queued but not processed reliably: run at least one instance elsewhere.
+</Callout>
+
+A cleanup job runs every night. The retention periods are in `src/jobs/cleanup.ts`.
+
+## Emails
+
+Templates are React components in `src/emails`. `sendEmail` queues the message, and Resend delivers
+it when `RESEND_API_KEY` is set. To use another provider, change `deliverEmail` in
+`src/lib/email.ts`.
+
+## Notifications
+
+```ts
+await notify(userId, 'organization.joined', { organization, member }, '/organization');
+```
+
+The notification is stored, then pushed to the open tabs through Postgres `NOTIFY` and Server-Sent
+Events. To add a type, declare it in `src/lib/notifications.ts` and add its text to
+`notifications` in both languages.

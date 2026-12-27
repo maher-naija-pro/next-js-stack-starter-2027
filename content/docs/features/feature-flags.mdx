@@ -1,0 +1,25 @@
+---
+title: Feature flags
+description: Turn features on for everyone, or for a share of the users.
+---
+
+Declare a flag in `src/lib/flags.ts`:
+
+```ts
+export const FLAG_DEFINITIONS = {
+  'new-editor': { description: 'New editor', defaultValue: false },
+};
+
+export const newEditorFlag = createFlag('new-editor');
+```
+
+Read it in a Server Component, an action or a route handler:
+
+```ts
+if (await newEditorFlag()) {
+  // …
+}
+```
+
+Administrators change its state in `/admin/flags`. A percentage always targets the same users, and
+raising it only adds more.

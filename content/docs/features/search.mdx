@@ -1,0 +1,35 @@
+---
+title: Search
+description: Full-text, typo-tolerant and semantic search in Postgres.
+---
+
+The search dialog (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd>) combines two searches, implemented in
+`src/lib/search.ts`:
+
+- **Keywords**: Postgres full-text search, plus trigrams for partial words and typos.
+- **Meaning**: pgvector compares the query with an embedding of each item.
+
+## Enable semantic search
+
+Set `EMBEDDINGS_API_KEY`. Any OpenAI-compatible API works; for a local
+[Ollama](https://ollama.com):
+
+```bash
+EMBEDDINGS_API_KEY="ollama"
+EMBEDDINGS_API_URL="http://localhost:11434/v1"
+EMBEDDINGS_MODEL="nomic-embed-text"
+```
+
+Embeddings are computed by a background job when an item is created or changed. Items that existed
+before get theirs with:
+
+```bash
+pnpm search:reindex
+```
+
+Run it again after changing the model. If the provider is down, search falls back to keywords.
+
+## Many items
+
+Vectors are compared one by one within the workspace, which is exact and fast up to tens of
+thousands of items. Beyond that, fix the dimension of the column and add an HNSW index.

@@ -1,0 +1,14 @@
+{
+  "title": "Features",
+  "pages": [
+    "authentication",
+    "organizations",
+    "billing",
+    "public-api",
+    "jobs-and-notifications",
+    "files",
+    "search",
+    "feature-flags",
+    "i18n"
+  ]
+}

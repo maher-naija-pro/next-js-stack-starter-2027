@@ -1,29 +1,33 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { toast } from 'sonner';
+import type { z } from 'zod';
 
+import { submitContactAction } from '@/app/actions/contact';
+import { Captcha, type CaptchaHandle } from '@/components/captcha';
+import { FormError, FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useI18n } from '@/i18n/client';
+import { createContactSchema } from '@/lib/form-schemas';
 
-const contactSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.email('Enter a valid email'),
-});
-
-type ContactValues = z.infer<typeof contactSchema>;
+type ContactValues = z.infer<ReturnType<typeof createContactSchema>>;
 
 export function ContactForm() {
+  const { messages } = useI18n();
+  const t = messages.contact;
+  const schema = useMemo(() => createContactSchema(messages.validation), [messages]);
+  const captcha = useRef<CaptchaHandle>(null);
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitSuccessful, submitCount },
+    setError,
+    formState: { errors, isSubmitting, isSubmitSuccessful, submitCount },
   } = useForm<ContactValues>({
-    resolver: zodResolver(contactSchema),
+    resolver: zodResolver(schema),
     defaultValues: { name: '', email: '' },
   });
 
@@ -36,26 +40,38 @@ export function ContactForm() {
     }
   }, [isSubmitSuccessful, submitCount, reset]);
 
-  const onSubmit = (values: ContactValues) => {
-    console.log('Submitted:', values);
+  const onSubmit = async (values: ContactValues) => {
+    const result = await submitContactAction({
+      ...values,
+      captcha: (await captcha.current?.solve()) ?? '',
+    });
+    if (!result.ok) {
+      // A root error also marks the submission as failed for react-hook-form.
+      setError('root', { message: result.error });
+      toast.error(result.error);
+      return;
+    }
+    toast.success(t.toast);
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 max-w-sm">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="name">Name</Label>
-        <Input id="name" {...register('name')} />
-        {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" {...register('email')} />
-        {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-      </div>
-      <Button type="submit">Submit</Button>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex max-w-sm flex-col gap-4">
+      <FormField id="name" label={t.name} error={errors.name?.message} {...register('name')} />
+      <FormField
+        id="email"
+        label={t.email}
+        type="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      <Captcha ref={captcha} />
+      <FormError>{errors.root?.message}</FormError>
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? t.submitting : t.submit}
+      </Button>
       {isSubmitSuccessful && (
         <p data-testid="form-success" className="text-sm text-muted-foreground">
-          Thanks — form validated and submitted.
+          {t.success}
         </p>
       )}
     </form>

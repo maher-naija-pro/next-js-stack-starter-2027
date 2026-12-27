@@ -1,0 +1,55 @@
+---
+title: Backups
+description: Continuous Postgres backups with pgBackRest, and how to restore them.
+---
+
+`docker-compose.prod.yml` archives every change (WAL) as it happens, and a `backup` service takes a
+full backup on Sunday and a differential one on the other days, at `BACKUP_HOUR` UTC (3 by default).
+Two full backups are kept. You can restore to any point in between, and lose at most about five
+minutes of data.
+
+```bash
+alias dc='docker compose -f docker-compose.yml -f docker-compose.prod.yml'
+
+dc exec backup pgbackrest.sh info          # list the backups
+dc exec backup pgbackrest.sh check         # check that archiving works
+dc exec backup pgbackrest.sh backup full   # back up now
+```
+
+## Restore
+
+```bash
+dc stop app backup postgres
+dc run --rm --no-deps backup restore
+dc up -d
+```
+
+To go back to a precise moment, for example just before a mistake:
+
+```bash
+dc run --rm --no-deps backup restore --type=time "--target=2026-12-27 14:30:00+00" --target-action=promote
+```
+
+<Callout type="warn" title="Test it">
+A backup that has never been restored is only a hope. Practice on another machine.
+</Callout>
+
+## Keep a copy elsewhere
+
+By default the backups are in a volume on the same machine as the database. Send them to S3-compatible
+storage instead, encrypted, by adding this to the `environment` of both the `postgres` and `backup`
+services:
+
+```yaml
+PGBACKREST_REPO1_TYPE: s3
+PGBACKREST_REPO1_PATH: /pgbackrest
+PGBACKREST_REPO1_S3_BUCKET: my-backups
+PGBACKREST_REPO1_S3_ENDPOINT: s3.eu-west-3.amazonaws.com
+PGBACKREST_REPO1_S3_REGION: eu-west-3
+PGBACKREST_REPO1_S3_KEY: ${BACKUP_S3_KEY}
+PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_S3_SECRET}
+PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_PASSPHRASE}
+```
+
+Uploaded files are not in the database: back up the `app_storage` volume separately.

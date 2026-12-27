@@ -1,0 +1,28 @@
+---
+title: Translations
+description: English and French interface, and how to add a language.
+---
+
+The language is stored in a cookie, so URLs do not change.
+
+```tsx
+// Server
+const { locale, messages } = await getServerMessages();
+
+// Client
+const { locale, messages } = useI18n();
+
+format(messages.dashboard.welcome, { name });
+```
+
+The TypeScript type of the French dictionary comes from the English one: a missing text is a
+compilation error.
+
+## Add a language
+
+1. Add its code to `LOCALES` in `src/i18n/config.ts`.
+2. Copy `src/i18n/messages/en.ts`, translate it, and register it in `src/i18n/index.ts`.
+3. Do the same in `src/i18n/messages/marketing.ts` for the home page.
+4. Add its name to `LOCALE_LABELS` in `src/components/locale-switcher.tsx`.
+
+The documentation and the blog are in English only.

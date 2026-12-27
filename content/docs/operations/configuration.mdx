@@ -1,0 +1,24 @@
+---
+title: Configuration
+description: Environment variables.
+---
+
+Variables are validated at startup by `src/lib/env.ts`. `.env.example` lists them all.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | | Postgres with the `vector` and `pg_trgm` extensions |
+| `BETTER_AUTH_SECRET` | | Signs sessions |
+| `BETTER_AUTH_URL` | `http://localhost:5002` | Public URL |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:5002` | Public URL in links and metadata; **fixed at build time** |
+| `RESEND_API_KEY` | | Sends emails |
+| `EMAIL_FROM` | `noreply@example.com` | Sender address |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` with Resend | Blocks sign-in until the email is verified |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | `10` | Attempts per IP address and endpoint |
+| `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of the application |
+| `ALTCHA_HMAC_KEY` | derived | Signs the anti-bot challenges |
+| `JOBS_WORKER_ENABLED` | `true` | Processes background jobs in this instance |
+| `STORAGE_DIR` | `./storage` | Uploaded files |
+| `MAX_UPLOAD_MB` | `10` | Upload size limit |
+| `STRIPE_*` | | See [Billing](/docs/features/billing) |
+| `EMBEDDINGS_*` | | See [Search](/docs/features/search) |

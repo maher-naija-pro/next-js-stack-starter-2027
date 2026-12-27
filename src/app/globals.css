@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -49,6 +51,8 @@
 }
 
 :root {
+  --chart-accent: oklch(0.55 0.2 265);
+  --chart-accent-2: oklch(0.62 0.14 165);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -84,6 +88,8 @@
 }
 
 .dark {
+  --chart-accent: oklch(0.7 0.16 265);
+  --chart-accent-2: oklch(0.75 0.14 165);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

@@ -1,0 +1,31 @@
+---
+title: Organizations
+description: Workspaces, members, invitations and teams.
+---
+
+A request always acts in one **workspace**: the user's personal space, or the organization they have
+selected in the header. Items, files and billing belong to a workspace.
+
+## Scope a query to the workspace
+
+```ts
+const workspace = await getWorkspace(session);
+
+await prisma.item.findMany({ where: workspaceWhere(workspace) });
+await prisma.item.create({ data: { title, ...workspaceOwner(workspace) } });
+```
+
+`getWorkspace` checks the membership on every request, so removing a member takes effect at once.
+
+## Roles
+
+| | Member | Admin | Owner |
+| --- | --- | --- | --- |
+| Read and edit items and files | ✓ | ✓ | ✓ |
+| Invite, remove members, manage teams | | ✓ | ✓ |
+| Manage billing | | ✓ | ✓ |
+| Appoint owners, delete the organization | | | ✓ |
+
+Use `canManageWorkspace(workspace)` for actions reserved to admins and owners.
+
+Teams group members inside an organization. They do not restrict access to anything by default.

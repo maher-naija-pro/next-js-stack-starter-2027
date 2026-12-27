@@ -32,6 +32,9 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # Disables Next.js's anonymous build-time telemetry.
 
+ENV SKIP_ENV_VALIDATION=1
+# Runtime secrets (DATABASE_URL, BETTER_AUTH_SECRET) are injected at container boot, not baked into the image.
+
 COPY --from=deps /app/node_modules ./node_modules
 # Reuse the node_modules installed in the deps stage.
 
@@ -68,6 +71,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Client-side JS/CSS bundles, served at /_next/static.
+
+RUN install -d -o nextjs -g nodejs /app/storage
+# Upload directory (STORAGE_DIR). Mounted as a volume; the ownership here is what a new volume inherits.
 
 USER nextjs
 # Drop root privileges for every instruction from here on, including CMD.

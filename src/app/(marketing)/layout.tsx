@@ -1,0 +1,91 @@
+import { ArrowRight, Layers, Star } from 'lucide-react';
+import Link from 'next/link';
+
+import { LocaleSwitcher } from '@/components/locale-switcher';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { Button } from '@/components/ui/button';
+import { siteConfig } from '@/config/site';
+import { getMarketingMessages } from '@/i18n/messages/marketing';
+import { getServerMessages } from '@/i18n/server';
+
+export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
+  const { locale, messages } = await getServerMessages();
+
+  return (
+    <div className="flex min-h-full flex-col">
+      {/* ---- Sticky glass navbar ---- */}
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-6">
+          <Link
+            href="/"
+            className="font-heading flex items-center gap-2 font-semibold tracking-tight"
+          >
+            <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
+              <Layers className="size-4" />
+            </span>
+            <span>{siteConfig.name}</span>
+          </Link>
+
+          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+            <a className="transition-colors hover:text-foreground" href="/#core">
+              {messages.nav.core}
+            </a>
+            <a className="transition-colors hover:text-foreground" href="/#optional">
+              {messages.nav.optional}
+            </a>
+            <a className="transition-colors hover:text-foreground" href="/#ai">
+              {messages.nav.ai}
+            </a>
+            <a className="transition-colors hover:text-foreground" href="/#philosophy">
+              {messages.nav.philosophy}
+            </a>
+            <a className="transition-colors hover:text-foreground" href="/#live">
+              {messages.nav.live}
+            </a>
+            <Link className="transition-colors hover:text-foreground" href="/docs">
+              {messages.nav.docs}
+            </Link>
+            <Link className="transition-colors hover:text-foreground" href="/blog">
+              {messages.nav.blog}
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-1.5">
+            <LocaleSwitcher />
+            <ThemeToggle />
+            <Button asChild size="sm" variant="ghost" className="hidden sm:inline-flex">
+              <a href={siteConfig.links.github} target="_blank" rel="noreferrer">
+                <Star className="size-3.5" />
+                GitHub
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
+              <Link href="/login">{messages.common.signIn}</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link href="/dashboard">
+                {messages.common.dashboard}
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1 flex-col">{children}</div>
+
+      {/* ---- Footer ---- */}
+      <footer className="border-t border-border/60">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground sm:flex-row">
+          <div className="flex items-center gap-2">
+            <span className="grid size-6 place-items-center rounded-md bg-primary text-primary-foreground">
+              <Layers className="size-3.5" />
+            </span>
+            <span>{siteConfig.fullName}</span>
+          </div>
+          <p>{getMarketingMessages(locale).tagline}</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

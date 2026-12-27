@@ -2,7 +2,13 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Space_Grotesk } from 'next/font/google';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
+import { PageViewTracker } from '@/components/page-view-tracker';
 import { QueryProvider } from '@/components/query-provider';
+import { ThemeProvider } from '@/components/theme-provider';
+import { Toaster } from '@/components/ui/sonner';
+import { siteConfig } from '@/config/site';
+import { I18nProvider } from '@/i18n/client';
+import { getServerMessages } from '@/i18n/server';
 
 import './globals.css';
 
@@ -23,25 +29,51 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: 'Next.js Stack Starter 2026 — an opinionated, self-host-first foundation',
-  description:
-    'A production-proven Next.js 16 + React 19 starter. Explore the full stack: TypeScript, Tailwind v4, shadcn/ui, Postgres, Prisma, Better Auth, TanStack Query, Zod, and every optional add-on.',
+  metadataBase: new URL(siteConfig.url),
+  title: {
+    default: `${siteConfig.fullName} — an opinionated, self-host-first foundation`,
+    template: `%s | ${siteConfig.name}`,
+  },
+  description: siteConfig.description,
+  openGraph: {
+    type: 'website',
+    siteName: siteConfig.name,
+    title: siteConfig.fullName,
+    description: siteConfig.description,
+    url: siteConfig.url,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: siteConfig.fullName,
+    description: siteConfig.description,
+  },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, messages } = await getServerMessages();
+
   return (
     <html
-      lang="en"
+      lang={locale}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <NuqsAdapter>
-          <QueryProvider>{children}</QueryProvider>
-        </NuqsAdapter>
+      <body className="flex min-h-full flex-col">
+        <ThemeProvider>
+          <NuqsAdapter>
+            <QueryProvider>
+              <I18nProvider locale={locale} messages={messages}>
+                {children}
+              </I18nProvider>
+              <PageViewTracker />
+              <Toaster />
+            </QueryProvider>
+          </NuqsAdapter>
+        </ThemeProvider>
       </body>
     </html>
   );

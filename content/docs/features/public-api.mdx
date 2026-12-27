@@ -1,0 +1,28 @@
+---
+title: Public API
+description: API keys, REST endpoints and the generated reference.
+---
+
+Users create keys in **Settings → API keys**, read-only or read-write. A key gives access to its
+owner's personal workspace.
+
+```bash
+curl http://localhost:5002/api/v1/items \
+  -H "Authorization: Bearer $API_KEY"
+```
+
+Keys are stored hashed, and limited to 120 requests per minute.
+
+The interactive reference is at [/api-docs](/api-docs), and the OpenAPI document at
+[/api/openapi.json](/api/openapi.json). Both come from the Zod schemas that validate the requests, in
+`src/lib/api-v1-schemas.ts`.
+
+## Add an endpoint
+
+```ts
+export const GET = withApiKey('read', async (request, workspace) => {
+  return apiOk(await listThings(workspace));
+});
+```
+
+Then describe it in `getOpenApiDocument()`.

@@ -1,0 +1,29 @@
+---
+title: Monitoring
+description: Errors, audit log, analytics and health check.
+---
+
+## Errors
+
+Unexpected errors from pages, route handlers, Server Actions, jobs and the browser are logged and
+stored in Postgres, grouped by cause, in `/admin/errors`. A resolved error reopens if it comes back.
+
+Report one yourself with `captureError(error, { source: 'job', path: 'my.job' })`. Expected errors
+should be an `AppError` instead: they are shown to the user and not recorded.
+
+If the database itself is down, errors are only in the logs.
+
+## Audit log
+
+`/admin/audit` lists sign-ins, security changes, administration and organization operations for one
+year. Add your own entries with `recordAudit`.
+
+## Analytics
+
+`/admin/analytics` counts page views without cookies. Visitors are counted with an identifier that
+changes every day, and IP addresses are not stored. Bots and visitors who send Do Not Track or Global
+Privacy Control are ignored.
+
+## Health check
+
+`/api/health` answers 200 when the database is reachable, 503 otherwise.

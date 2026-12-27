@@ -1,0 +1,16 @@
+---
+title: Files
+description: Uploads, avatars and where they are stored.
+---
+
+Files are written to `STORAGE_DIR` (`./storage` by default, the `app_storage` volume with Docker) and
+described in the `stored_file` table. Downloads go through a route that checks the workspace.
+
+Avatars are cropped to 256 × 256 pixels and converted to WebP, which also removes their metadata.
+
+The size limit is `MAX_UPLOAD_MB`. If a reverse proxy sits in front of the application, raise its own
+limit too (`client_max_body_size` with nginx).
+
+To use S3-compatible storage, reimplement the three functions of `src/lib/storage.ts`. That is
+required as soon as the application runs on several machines, or on a platform without a persistent
+disk.

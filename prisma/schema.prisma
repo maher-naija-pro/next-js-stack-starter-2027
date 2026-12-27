@@ -1,12 +1,12 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 //
-// User/Session/Account/Verification below are managed by Better Auth
-// (regenerate with: npx @better-auth/cli generate --config src/lib/auth.ts).
+// Models marked "Better Auth" are managed by Better Auth and its plugins (admin, two-factor,
+// passkey, organization, api-key). After changing the plugins, regenerate them with:
+//   npx auth@latest generate --config src/lib/auth.ts --output prisma/schema.prisma
 //
-// For your own app models, default IDs to Postgres 18's native UUIDv7 for
-// time-sortable, index-friendly primary keys, e.g.:
-//   id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+// App models default IDs to Postgres 18's native UUIDv7 for
+// time-sortable, index-friendly primary keys.
 
 generator client {
   provider = "prisma-client"
@@ -17,31 +17,56 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------------------------------------------------------------------------
+// Better Auth
+// ---------------------------------------------------------------------------
+
 model User {
   id            String    @id
   name          String
   email         String
   emailVerified Boolean   @default(false)
   image         String?
+  role          String?   @default("user")
+  banned        Boolean?  @default(false)
+  banReason     String?
+  banExpires    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+
+  twoFactorEnabled Boolean?     @default(false)
+  twofactors       TwoFactor[]
+  passkeys         Passkey[]
+  teammembers      TeamMember[]
+  members          Member[]
+  invitations      Invitation[]
+
+  items           Item[]
+  storedFiles     StoredFile[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  billingCustomer BillingCustomer?
 
   @@unique([email])
   @@map("user")
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  impersonatedBy String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  activeOrganizationId String?
+  activeTeamId         String?
 
   @@unique([token])
   @@index([userId])
@@ -78,4 +103,336 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+
+model Passkey {
+  id           String    @id
+  name         String?
+  publicKey    String
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialID String
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  createdAt    DateTime?
+  aaguid       String?
+
+  @@index([userId])
+  @@index([credentialID])
+  @@map("passkey")
+}
+
+model Organization {
+  id          String       @id
+  name        String
+  slug        String
+  logo        String?
+  createdAt   DateTime
+  metadata    String?
+  teams       Team[]
+  members     Member[]
+  invitations Invitation[]
+
+  items           Item[]
+  storedFiles     StoredFile[]
+  billingCustomer BillingCustomer?
+
+  @@unique([slug])
+  @@map("organization")
+}
+
+model Team {
+  id             String       @id
+  name           String
+  memberCount    Int          @default(0)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime
+  updatedAt      DateTime?    @updatedAt
+  teammembers    TeamMember[]
+
+  @@index([organizationId])
+  @@map("team")
+}
+
+model TeamMember {
+  id            String    @id
+  teamId        String
+  team          Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  membershipKey String?
+  createdAt     DateTime?
+
+  @@unique([membershipKey])
+  @@index([teamId])
+  @@index([userId])
+  @@map("teamMember")
+}
+
+model Member {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String       @default("member")
+  createdAt      DateTime
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  teamId         String?
+  status         String       @default("pending")
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+  inviterId      String
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("invitation")
+}
+
+model Apikey {
+  id                  String    @id
+  configId            String    @default("default")
+  name                String?
+  start               String?
+  referenceId         String
+  prefix              String?
+  key                 String
+  refillInterval      Int?
+  refillAmount        Int?
+  lastRefillAt        DateTime?
+  enabled             Boolean?  @default(true)
+  rateLimitEnabled    Boolean?  @default(true)
+  rateLimitTimeWindow Int?      @default(60000)
+  rateLimitMax        Int?      @default(120)
+  requestCount        Int?      @default(0)
+  remaining           Int?
+  lastRequest         DateTime?
+  expiresAt           DateTime?
+  createdAt           DateTime
+  updatedAt           DateTime
+  permissions         String?
+  metadata            String?
+
+  @@index([configId])
+  @@index([referenceId])
+  @@index([key])
+  @@map("apikey")
+}
+
+// ---------------------------------------------------------------------------
+// Application
+// ---------------------------------------------------------------------------
+
+enum ItemStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+/// Example domain model wired to `/dashboard` and to the public API.
+/// Replace or extend this model with your application's core entities.
+///
+/// Belongs to an organization when `organizationId` is set, to `userId` otherwise. In an
+/// organization `userId` is only the author, and becomes null if their account is deleted.
+/// A CHECK constraint (see the migration) guarantees that one of the two is always set.
+///
+/// The migration also creates the "item_search_idx" full-text index, which Prisma cannot declare.
+model Item {
+  id             String                 @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  title          String
+  description    String?
+  status         ItemStatus             @default(TODO)
+  userId         String?
+  user           User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId String?
+  organization   Organization?          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Semantic search vector, and the model that produced it (vectors of two models are not comparable).
+  embedding      Unsupported("vector")?
+  embeddingModel String?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "item_title_trgm_idx")
+  @@map("item")
+}
+
+enum FileKind {
+  AVATAR
+  DOCUMENT
+}
+
+/// Uploaded file. The content is on disk under `STORAGE_DIR/<key>`. Same ownership rules as Item.
+model StoredFile {
+  id             String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  key            String        @unique
+  kind           FileKind
+  name           String
+  mimeType       String
+  size           Int
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("stored_file")
+}
+
+/// In-app notification. The text is translated on display from `type` and `data`.
+model Notification {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  data      Json
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+model AuditLog {
+  id             String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  action         String
+  actorId        String?
+  actor          User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  organizationId String?
+  targetType     String?
+  targetId       String?
+  ipAddress      String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_log")
+}
+
+/// One row per distinct error (grouped by fingerprint), not per occurrence.
+model ErrorLog {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  fingerprint String    @unique
+  source      String
+  name        String
+  message     String
+  stack       String?
+  path        String?
+  userId      String?
+  count       Int       @default(1)
+  firstSeenAt DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  @@index([lastSeenAt])
+  @@map("error_log")
+}
+
+model FeatureFlag {
+  key            String   @id
+  enabled        Boolean
+  rolloutPercent Int      @default(100)
+  updatedAt      DateTime @updatedAt
+
+  @@map("feature_flag")
+}
+
+/// Cookieless page views. `visitorHash` rotates daily and no IP address is stored.
+model PageView {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  path        String
+  referrer    String?
+  visitorHash String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("page_view")
+}
+
+/// Solved ALTCHA challenges, kept until they expire so that none can be replayed.
+model UsedChallenge {
+  id        String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("used_challenge")
+}
+
+/// Stripe customer of a user or of an organization (exactly one of the two).
+model BillingCustomer {
+  id               String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  stripeCustomerId String         @unique
+  userId           String?        @unique
+  user             User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId   String?        @unique
+  organization     Organization?  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscriptions    Subscription[]
+  createdAt        DateTime       @default(now())
+
+  @@map("billing_customer")
+}
+
+/// Copy of the Stripe subscription state, refreshed by the `stripe.sync` job.
+model Subscription {
+  /// Stripe subscription id
+  id                String          @id
+  customerId        String          @db.Uuid
+  customer          BillingCustomer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  status            String
+  priceId           String
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([customerId])
+  @@map("subscription")
+}
+
+/// Received webhooks: makes processing idempotent.
+model StripeEvent {
+  /// Stripe event id
+  id             String    @id
+  type           String
+  subscriptionId String
+  processedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@map("stripe_event")
 }

@@ -10,25 +10,13 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:18.4-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: app
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app?schema=public
-      BETTER_AUTH_SECRET: ci-only-secret-not-for-production
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5434/app?schema=public
+      BETTER_AUTH_SECRET: ci-only-secret-not-for-production-0000
+      # The E2E tests sign in many times from the same address.
+      AUTH_RATE_LIMIT_PER_MINUTE: '1000'
       BETTER_AUTH_URL: http://localhost:5002
+      NEXT_PUBLIC_APP_URL: http://localhost:5002
 
     steps:
       - uses: actions/checkout@v7
@@ -48,13 +36,26 @@ jobs:
         run: pnpm lint
 
       - name: Typecheck
-        run: pnpm exec tsc --noEmit
+        run: pnpm typecheck
 
-      - name: Unit tests
-        run: pnpm test
+      - name: Unit tests with coverage
+        run: pnpm test:coverage
 
-      - name: Push database schema
-        run: pnpm db:push
+      - name: Start Postgres
+        # Built from docker/postgres (pgvector), which a service container cannot do.
+        run: docker compose up -d --build --wait postgres
+
+      - name: Deploy database migrations
+        run: pnpm db:migrate:deploy
+
+      - name: Seed database
+        run: pnpm db:seed
 
       - name: Build
         run: pnpm build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        run: pnpm test:e2e

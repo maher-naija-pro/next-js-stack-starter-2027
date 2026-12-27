@@ -5,3 +5,4 @@ allowBuilds:
   unrs-resolver: true
   esbuild: false
   msw: false
+  lefthook: false

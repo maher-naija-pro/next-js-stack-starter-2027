@@ -3,10 +3,12 @@
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 
 import { Button } from '@/components/ui/button';
+import { useI18n } from '@/i18n/client';
 
 const TABS = ['overview', 'settings'] as const;
 
 export function TabFilter() {
+  const t = useI18n().messages.demo;
   const [tab, setTab] = useQueryState('tab', parseAsStringLiteral(TABS).withDefault('overview'));
 
   return (
@@ -17,7 +19,7 @@ export function TabFilter() {
           variant={tab === value ? 'default' : 'outline'}
           onClick={() => setTab(value)}
         >
-          {value}
+          {t[value]}
         </Button>
       ))}
     </div>

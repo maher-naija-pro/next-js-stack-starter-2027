@@ -1,0 +1,30 @@
+---
+title: One database does a lot
+description: Why this starter runs jobs, search, real-time and analytics on Postgres before reaching for another service.
+author: Next.js Stack Starter
+date: 2026-12-27
+---
+
+Most applications start with a database and end up with six services around it. This starter tries to
+delay that moment.
+
+## What runs on Postgres here
+
+| Need | Usual service | Here |
+| --- | --- | --- |
+| Background jobs | Redis and a queue | pg-boss |
+| Search | Elasticsearch | Full-text search and trigrams |
+| Semantic search | A vector database | pgvector |
+| Real-time | Redis pub/sub, WebSockets | `LISTEN/NOTIFY` and Server-Sent Events |
+| Error tracking, analytics | Two more services | Two tables |
+
+The benefit is not only fewer containers. There is one backup to restore, one system to monitor, and
+no way for the queue and the data to disagree about what happened.
+
+## When to move on
+
+This has limits. Leave Postgres for a given need when you can measure the problem: a queue that
+handles thousands of jobs per second, a search index far larger than memory, or analytics queries
+that slow down the application.
+
+Each feature sits behind a small module in `src/lib`, so replacing one does not touch the others.

@@ -1,0 +1,19 @@
+---
+title: Dependency updates
+description: A weekly pull request with the available updates.
+---
+
+The `dependency-updates.yml` workflow runs every Monday. It updates the minor and patch versions with
+`npm-check-updates` and opens a pull request, or refreshes the one that is already open.
+
+```bash
+pnpm deps:check     # list the updates, including major versions
+pnpm deps:update    # apply minor and patch updates
+```
+
+## GitHub settings
+
+- **Settings → Actions → General**: allow GitHub Actions to create pull requests.
+- A pull request opened with the default token does not start the CI. To have it checked
+  automatically, add a `DEPS_UPDATE_TOKEN` secret: a fine-grained token with write access to
+  contents and pull requests.

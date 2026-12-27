@@ -1,0 +1,47 @@
+---
+title: Authentication
+description: Email verification, two-factor, passkeys, anti-bot protection and account deletion.
+---
+
+Authentication runs in the application with [Better Auth](https://better-auth.com), configured in
+`src/lib/auth.ts`.
+
+## Email verification
+
+A verification email is sent on sign-up. Whether it blocks sign-in depends on
+`REQUIRE_EMAIL_VERIFICATION`, which defaults to `true` once `RESEND_API_KEY` is set. When it does
+not block, the application shows a reminder banner.
+
+## Second factor and passkeys
+
+Users manage both in **Settings → Security**. Two-factor authentication needs a password account.
+A passkey replaces the password and the second factor at once.
+
+Passkeys are bound to the host name of `BETTER_AUTH_URL`: changing the domain invalidates them.
+
+## Protection against abuse
+
+- **Rate limiting**: `AUTH_RATE_LIMIT_PER_MINUTE` attempts per IP address on each sensitive
+  endpoint. The counters are in memory, so each server instance has its own.
+- **Proof of work**: sign-up, password reset and the contact form need a solved
+  [ALTCHA](https://altcha.org) challenge. It is invisible, and each solution works once.
+
+<Callout type="warn" title="Behind several proxies">
+The client address is read from `X-Forwarded-For`. Set `TRUSTED_PROXY_HOPS` to the number of
+proxies in front of the application, otherwise visitors are limited together, or can forge their
+address.
+</Callout>
+
+## Personal data
+
+**Settings → Account** offers a JSON export and the deletion of the account. Deleting an account:
+
+1. is refused while the user is the only owner of an organization that has other members;
+2. cancels their Stripe subscription;
+3. deletes their personal items, files, sessions and keys;
+4. keeps what they added to shared organizations, without their name.
+
+## Administration
+
+`/admin` lets administrators change roles, suspend accounts, close sessions and impersonate a user.
+Every operation is written to the audit log.

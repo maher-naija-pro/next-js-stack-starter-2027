@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-
+import { apiError, apiOk } from '@/lib/api-error';
+import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 
 // Used by the Dockerfile's HEALTHCHECK and by orchestrators (Compose, k8s,
@@ -9,9 +9,9 @@ import { prisma } from '@/lib/prisma';
 export async function GET() {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    return NextResponse.json({ status: 'ok' }, { status: 200 });
+    return apiOk({ status: 'ok' });
   } catch (error) {
-    console.error('Health check failed:', error);
-    return NextResponse.json({ status: 'error' }, { status: 503 });
+    logger.error({ err: error }, 'Health check failed');
+    return apiError('Service unavailable', 503, { status: 'error' });
   }
 }

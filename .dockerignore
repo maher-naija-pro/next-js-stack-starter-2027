@@ -27,6 +27,10 @@ node_modules
 .idea
 .DS_Store
 
+# Local uploads and the Postgres image's own build context
+storage
+docker
+
 # Test artifacts — not needed to build or run the production image.
 coverage
 playwright-report

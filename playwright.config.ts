@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
@@ -15,5 +16,7 @@ export default defineConfig({
     command: 'pnpm dev',
     url: 'http://localhost:5002',
     reuseExistingServer: !process.env.CI,
+    // Every test signs in from the same address.
+    env: { AUTH_RATE_LIMIT_PER_MINUTE: '1000' },
   },
 });

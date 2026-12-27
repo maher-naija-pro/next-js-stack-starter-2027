@@ -2,8 +2,9 @@
 
 services:
   postgres:
-    image: postgres:18.4-alpine
-    # Pinned minor version, not `:latest`, so `docker compose pull` never silently jumps a major version.
+    build: ./docker/postgres
+    image: next-js-stack-postgres:18.4
+    # Official postgres:18.4-alpine plus pgvector and pgBackRest (see docker/postgres/Dockerfile).
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -39,12 +40,32 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-secret-change-in-production}
       # Dev-only fallback; docker-compose.prod.yml makes this mandatory instead of silently insecure.
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:5002}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_PRO_MONTHLY: ${STRIPE_PRICE_PRO_MONTHLY:-}
+      STRIPE_PRICE_PRO_YEARLY: ${STRIPE_PRICE_PRO_YEARLY:-}
+      EMBEDDINGS_API_KEY: ${EMBEDDINGS_API_KEY:-}
+      EMBEDDINGS_API_URL: ${EMBEDDINGS_API_URL:-}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
+      # Empty optional values are treated as unset by src/lib/env.ts.
+      STORAGE_DIR: /app/storage
       NODE_ENV: production
       # Reflects that the image always contains a production build — not a claim this file is prod-hardened.
     depends_on:
       postgres:
         condition: service_healthy
         # Waits for the healthcheck to pass, not just for the container to start.
+    volumes:
+      - app_storage:/app/storage
+      # Uploaded files (avatars, documents). Not covered by the Postgres backups: back this volume up too.
 
 volumes:
   postgres_data:
+  app_storage:

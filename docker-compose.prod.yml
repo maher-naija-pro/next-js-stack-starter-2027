@@ -8,6 +8,18 @@ services:
     environment:
       POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in production}'
       # `:?message` fails the deploy loudly instead of running with the dev default password.
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=app archive-push %p
+      - -c
+      - archive_timeout=300
+    # Continuous WAL archiving: point-in-time recovery, with at most ~5 minutes of data loss.
+    volumes:
+      - pgbackrest_data:/var/lib/pgbackrest
+      - postgres_socket:/var/run/postgresql
     ports: !reset []
     # Removes the base file's port mapping — the DB must never be reachable outside the Docker network.
     security_opt:
@@ -29,6 +41,7 @@ services:
   app:
     restart: always
     environment:
+      DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in production}@postgres:5432/app?schema=public'
       BETTER_AUTH_SECRET: '${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set in production, e.g. via openssl rand -base64 32}'
       BETTER_AUTH_URL: '${BETTER_AUTH_URL:?BETTER_AUTH_URL must be set to your real public URL in production}'
     security_opt:
@@ -48,3 +61,52 @@ services:
       options:
         max-size: '10m'
         max-file: '3'
+
+  # Scheduled pgBackRest backups. Shares Postgres's data, socket and repository volumes.
+  #   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec backup pgbackrest.sh info
+  # Restore procedure: content/docs/operations/backups.mdx
+  backup:
+    build: ./docker/postgres
+    image: next-js-stack-postgres:18.4
+    restart: always
+    user: postgres
+    entrypoint: ['pgbackrest.sh']
+    command: ['schedule']
+    environment:
+      BACKUP_HOUR: '${BACKUP_HOUR:-3}'
+      # UTC hour of the daily backup.
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - pgbackrest_data:/var/lib/pgbackrest
+      - postgres_socket:/var/run/postgresql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  # One-shot production database migration job:
+  #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile migrate run --rm migrate
+  migrate:
+    profiles: ['migrate']
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    command: ['pnpm', 'db:migrate:deploy']
+    environment:
+      DATABASE_URL: 'postgresql://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in production}@postgres:5432/app?schema=public'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+volumes:
+  pgbackrest_data:
+  # Keep a copy off this host (or use an S3 repository): a local volume dies with the machine.
+  postgres_socket:
