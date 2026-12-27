@@ -12,6 +12,8 @@ export const permissions = [
   'files:update',
   'files:delete',
   'files:export',
+  'billing:read',
+  'billing:manage',
 ] as const;
 type Permission = (typeof permissions)[number];
 
@@ -20,8 +22,8 @@ export function can(workspace: Workspace, permission: Permission) {
   const roles = workspace.role.split(',');
   if (roles.includes('owner') || roles.includes('admin')) return true;
   if (workspace.permissions) return workspace.permissions.includes(permission);
-  // Unassigned members retain the starter's collaborative permissions.
-  return roles.includes('member');
+  // Unassigned members retain the starter's collaborative permissions, but never spend money.
+  return roles.includes('member') && permission !== 'billing:manage';
 }
 
 export function requirePermission(workspace: Workspace, permission: Permission) {

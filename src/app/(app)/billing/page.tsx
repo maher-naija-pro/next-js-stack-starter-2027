@@ -20,7 +20,8 @@ import { getServerMessages } from '@/i18n/server';
 import { requireAuth } from '@/lib/auth-server';
 import { getProPrices, getSubscription, isBillingEnabled } from '@/lib/billing';
 import { captureError } from '@/lib/error-log';
-import { canManageWorkspace, getWorkspace } from '@/lib/workspace';
+import { can } from '@/lib/permissions';
+import { getWorkspace } from '@/lib/workspace';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { messages } = await getServerMessages();
@@ -43,8 +44,9 @@ export default async function BillingPage({
       return [];
     }),
   ]);
+  if (!can(workspace, 'billing:read')) return <p>{messages.errors.forbidden}</p>;
   const subscription = await getSubscription(workspace);
-  const canManage = canManageWorkspace(workspace);
+  const canManage = can(workspace, 'billing:manage');
   const t = messages.billing;
 
   const formatPrice = (amount: number, currency: string) => {

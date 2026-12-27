@@ -5,10 +5,15 @@ import { cache } from 'react';
 import { AppError } from '@/lib/api-error';
 import { type AuthSession, type AuthUser, auth } from '@/lib/auth';
 
-export type AppRole = 'user' | 'admin';
+export type AppRole = 'user' | 'support' | 'admin';
 
 export function isAdmin(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
   return user?.role === 'admin';
+}
+
+/** Support agents answer tickets, without any other administration right. */
+export function isSupportStaff(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
+  return isAdmin(user) || user?.role === 'support';
 }
 
 /** Memoized per request: layouts, pages and flags all need the session. */
@@ -36,7 +41,13 @@ export async function requireApiSession(): Promise<AuthSession> {
 
 export async function requireRole(role: AppRole, redirectTo: string = '/dashboard') {
   const session = await requireAuth();
-  if (role === 'admin' && !isAdmin(session.user)) {
+  const allowed =
+    role === 'admin'
+      ? isAdmin(session.user)
+      : role === 'support'
+        ? isSupportStaff(session.user)
+        : true;
+  if (!allowed) {
     redirect(redirectTo);
   }
   return session;

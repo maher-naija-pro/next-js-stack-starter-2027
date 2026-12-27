@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { siteConfig } from '@/config/site';
 import type { NotificationChannel } from '@/generated/prisma/client';
 import { format, getMessages } from '@/i18n';
+import { roleLabel } from '@/i18n/role-label';
 import type { NotificationType } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 import { enqueue } from '@/lib/queue';
@@ -33,7 +34,11 @@ export async function deliver(userId: string, channel: NotificationChannel, even
     });
     if (!user?.emailVerified) return;
     const text = events
-      .map((e) => format(getMessages(e.locale).notifications[e.type as NotificationType], e.data))
+      .map(({ type, data, locale }) => {
+        const messages = getMessages(locale);
+        const values = data.role ? { ...data, role: roleLabel(messages, data.role) } : data;
+        return format(messages.notifications[type as NotificationType], values);
+      })
       .join('\n');
     const html = `<pre>${text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</pre>`;
     await enqueue('email.send', { to: user.email, subject, html, text });

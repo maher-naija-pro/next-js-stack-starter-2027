@@ -76,8 +76,11 @@ pnpm build           # production build (Next.js standalone output)
 pnpm db:studio        # Prisma Studio
 pnpm test:a11y        # axe-core accessibility checks
 pnpm init:project     # create a new project from a preset (see docs/modules.md)
-pnpm generate crud product   # Prisma model, API, page, forms and tests; then run pnpm db:migrate
+pnpm generate crud product name:string price:float 'notes:text?' active:boolean
+                      # Prisma model, API, page, forms, unit and E2E tests; then run pnpm db:migrate
 ```
+
+Field types for `pnpm generate crud`: `string`, `text`, `int`, `float`, `boolean`, `date`. A trailing `?` makes a field optional.
 
 To run the whole thing in Docker (app + Postgres):
 

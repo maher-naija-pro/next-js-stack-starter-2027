@@ -2,6 +2,7 @@ import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 import { isRouteEnabled } from '@/config/modules';
 import { maintenanceResponse } from '@/lib/maintenance';
+import { requestContext } from '@/lib/request-id';
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
@@ -22,7 +23,7 @@ const AUTH_ROUTES = ['/login', '/register'];
  * is always enforced server-side via `requireAuth()` / `requireRole()`.
  */
 export async function proxy(request: NextRequest) {
-  const requestId = crypto.randomUUID();
+  const requestId = requestContext.getStore() ?? crypto.randomUUID();
   const headers = new Headers(request.headers);
   headers.set('x-request-id', requestId);
   const pathname = request.nextUrl.pathname;

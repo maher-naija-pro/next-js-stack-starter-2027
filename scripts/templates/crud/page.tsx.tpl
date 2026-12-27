@@ -17,10 +17,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
     <h1 className="text-2xl font-semibold">__title__</h1>
     <Editor locale={locale}/>
     <form className="flex gap-2"><Input name="q" defaultValue={q} aria-label={t.search}/><Button variant="outline">{t.search}</Button></form>
-    <table className="w-full">
-      <thead><tr><th className="text-left">{t.name} ({total})</th></tr></thead>
-      <tbody>{rows.map(row=><tr key={row.id}><td className="py-2"><Editor key={row.updatedAt.toISOString()} row={row} locale={locale}/></td></tr>)}</tbody>
-    </table>
+    <div className="overflow-x-auto"><table className="w-full text-sm">
+      <caption className="text-left text-sm text-muted-foreground">Total: {total}</caption>
+      <thead><tr className="text-left">__headers__<th className="p-2">{t.edit}</th></tr></thead>
+      <tbody>{rows.map(row=><tr key={row.id} className="border-t align-top">__cells__<td className="p-2"><details key={row.updatedAt.toISOString()}><summary className="cursor-pointer">{t.edit}</summary><Editor row={row} locale={locale}/></details></td></tr>)}</tbody>
+    </table></div>
     <nav className="flex gap-4">
       {page>1 && <Link href={link(page-1)}>{t.prev}</Link>}
       {page*20<total && <Link href={link(page+1)}>{t.next}</Link>}

@@ -1,13 +1,13 @@
 import { access, constants } from 'node:fs/promises';
 import { modules } from '@/config/modules';
 import { env } from '@/lib/env';
+import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { requestId } from '@/lib/request-id';
 import { hasStarted } from '@/lib/startup';
 
-const lastFailures = new Map<string, string>();
 async function measure(name: string, check: (() => Promise<unknown>) | false) {
-  if (!check) return { name, status: 'off', ms: null, error: null };
+  if (!check) return { name, status: 'off', ms: null };
   const start = performance.now();
   let status = 'ok';
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -24,11 +24,15 @@ async function measure(name: string, check: (() => Promise<unknown>) | false) {
       error instanceof Error && /^(HTTP \d+|Timeout)$/.test(error.message)
         ? error.message
         : 'Unavailable';
-    lastFailures.set(name, `${new Date().toISOString()} · ${reason}`);
+    const failure = { reason, failedAt: new Date() };
+    // PostgreSQL itself may be the service that is down.
+    await prisma.serviceFailure
+      .upsert({ where: { service: name }, create: { service: name, ...failure }, update: failure })
+      .catch((dbError) => logger.error({ err: dbError, name, reason }, 'Could not store failure'));
   } finally {
     clearTimeout(timer);
   }
-  return { name, status, ms: Math.round(performance.now() - start), error: lastFailures.get(name) };
+  return { name, status, ms: Math.round(performance.now() - start) };
 }
 
 function provider(url: string, key: string | undefined) {
@@ -47,8 +51,8 @@ function provider(url: string, key: string | undefined) {
   );
 }
 
-export function diagnostics() {
-  return Promise.all([
+export async function diagnostics() {
+  const checks = await Promise.all([
     measure('PostgreSQL', () => prisma.$queryRaw`SELECT 1`),
     measure(
       'pg-boss',
@@ -69,4 +73,9 @@ export function diagnostics() {
     measure('Resend', provider('https://api.resend.com/domains', env.RESEND_API_KEY)),
     measure('Embeddings', provider(`${env.EMBEDDINGS_API_URL}/models`, env.EMBEDDINGS_API_KEY)),
   ]);
+  const failures = await prisma.serviceFailure.findMany();
+  return checks.map((check) => ({
+    ...check,
+    failure: failures.find(({ service }) => service === check.name) ?? null,
+  }));
 }

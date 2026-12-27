@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { deleteFileAction, editImageAction, moveFileAction } from '@/app/(app)/files/actions';
+import { deleteFileAction, editImageAction, updateFileAction } from '@/app/(app)/files/actions';
 import { createDataColumns, DataTable } from '@/components/data-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,8 +52,9 @@ function MediaEditor({ file, access }: { file: FileRow; access: Access }) {
             className="space-y-2"
             action={(data) =>
               start(async () => {
-                const result = await moveFileAction({
+                const result = await updateFileAction({
                   id: file.id,
+                  name: String(data.get('name')),
                   folder: String(data.get('folder')),
                 });
                 if (result.ok) setOpen(false);
@@ -61,12 +62,22 @@ function MediaEditor({ file, access }: { file: FileRow; access: Access }) {
               })
             }
           >
+            <label htmlFor="field-name">
+              {fr ? 'Nom du fichier' : 'File name'}
+              <Input
+                id="field-name"
+                name="name"
+                defaultValue={file.name}
+                maxLength={200}
+                required
+              />
+            </label>
             <label htmlFor="field-folder">
               {fr ? 'Dossier (vide = racine)' : 'Folder (empty = root)'}
               <Input id="field-folder" name="folder" defaultValue={file.folder} maxLength={80} />
             </label>
             <Button disabled={busy} variant="outline">
-              {fr ? 'Déplacer' : 'Move'}
+              {fr ? 'Renommer ou déplacer' : 'Rename or move'}
             </Button>
           </form>
         )}

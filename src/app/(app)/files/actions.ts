@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { modules } from '@/config/modules';
 import { AppError } from '@/lib/api-error';
 import type { AuthSession } from '@/lib/auth';
-import { folderSchema, imageEditSchema } from '@/lib/file-media';
+import { fileNameSchema, folderSchema, imageEditSchema } from '@/lib/file-media';
 import { deleteDocument, documentWhere, saveImageCopy } from '@/lib/files';
 import { requirePermission } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
@@ -31,14 +31,18 @@ export const deleteFileAction = createAction(
   },
 );
 
-export const moveFileAction = createAction(
-  { schema: z.object({ id: z.uuid(), folder: folderSchema }), requireAuth: true, name: 'moveFile' },
-  async ({ id, folder }, { session }) => {
+export const updateFileAction = createAction(
+  {
+    schema: z.object({ id: z.uuid(), name: fileNameSchema, folder: folderSchema }),
+    requireAuth: true,
+    name: 'updateFile',
+  },
+  async ({ id, name, folder }, { session }) => {
     const workspace = await filesWorkspace(session);
     requirePermission(workspace, 'files:update');
     const result = await prisma.storedFile.updateMany({
       where: { id, ...documentWhere(workspace) },
-      data: { folder },
+      data: { name, folder },
     });
     if (!result.count) throw new AppError('File not found', 404, 'NOT_FOUND');
     revalidatePath('/files');

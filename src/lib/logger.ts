@@ -1,11 +1,14 @@
 import pino from 'pino';
-import { jobContext } from '@/lib/request-id';
+import { requestContext } from '@/lib/request-id';
 
 const isTest = process.env.NODE_ENV === 'test';
 const isDev = process.env.NODE_ENV === 'development';
 
 export const logger = pino({
-  mixin: () => (jobContext.getStore() ? { requestId: jobContext.getStore() } : {}),
+  mixin: () => {
+    const requestId = requestContext.getStore();
+    return requestId ? { requestId } : {};
+  },
   level: isTest ? 'silent' : (process.env.LOG_LEVEL ?? (isDev ? 'debug' : 'info')),
   ...(isDev && !process.env.NEXT_RUNTIME
     ? {

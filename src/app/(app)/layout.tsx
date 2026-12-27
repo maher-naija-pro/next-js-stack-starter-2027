@@ -14,6 +14,7 @@ import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { isAdmin, requireAuth } from '@/lib/auth-server';
 import { globalSearchFlag } from '@/lib/flags';
+import { can } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
 import { getWorkspace } from '@/lib/workspace';
 
@@ -67,6 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-1.5">
             {searchEnabled && (
               <SearchDialog
+                canCreate={can(workspace, 'items:create')}
                 isAdmin={adminUser}
                 scope={`${session.user.id}:${workspace.type === 'organization' ? workspace.organizationId : 'personal'}`}
               />

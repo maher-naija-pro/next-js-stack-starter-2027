@@ -40,7 +40,7 @@ export async function GET() {
           },
         },
         storedFiles: {
-          where: { organizationId: null },
+          where: { organizationId: null, deletedAt: null },
           select: { id: true, name: true, mimeType: true, size: true, createdAt: true },
         },
         notifications: { select: { type: true, data: true, readAt: true, createdAt: true } },

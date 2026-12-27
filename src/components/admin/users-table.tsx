@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { modules } from '@/config/modules';
 import { format, formatDate, translateError } from '@/i18n';
 import { useI18n } from '@/i18n/client';
 import { authClient } from '@/lib/auth-client';
@@ -99,7 +100,7 @@ export function UsersTable({
           const isAdmin = cell.getValue() === 'admin';
           return (
             <Badge variant={isAdmin ? 'default' : 'secondary'}>
-              {isAdmin ? t.roleAdmin : t.roleUser}
+              {isAdmin ? t.roleAdmin : cell.getValue() === 'support' ? t.roleSupport : t.roleUser}
             </Badge>
           );
         },
@@ -156,6 +157,22 @@ export function UsersTable({
                 >
                   {user.role === 'admin' ? t.makeUser : t.makeAdmin}
                 </DropdownMenuItem>
+                {modules.support && user.role !== 'admin' && (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      run(
+                        () =>
+                          setRoleAction({
+                            userId: user.id,
+                            role: user.role === 'support' ? 'user' : 'support',
+                          }),
+                        t.roleChanged,
+                      )
+                    }
+                  >
+                    {user.role === 'support' ? t.removeSupport : t.makeSupport}
+                  </DropdownMenuItem>
+                )}
                 {user.role !== 'admin' && !user.banned && (
                   <DropdownMenuItem onSelect={() => void impersonate(user.id)}>
                     {t.impersonate}
@@ -222,6 +239,7 @@ export function UsersTable({
           label: messages.dashboard.itemStatus,
           options: [
             { value: 'admin', label: t.roleAdmin },
+            { value: 'support', label: t.roleSupport },
             { value: 'banned', label: t.banned },
             { value: 'unverified', label: t.unverified },
           ],

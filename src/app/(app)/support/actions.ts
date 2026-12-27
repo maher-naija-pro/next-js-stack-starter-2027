@@ -67,7 +67,7 @@ export const createTicketAction = createAction(
 // The action, never a submitted field, decides whether this is a staff response.
 function replyAction(fromSupport: boolean) {
   return createAction(
-    { schema: replySchema, requireAuth: true, requireAdmin: fromSupport, name: 'replyToTicket' },
+    { schema: replySchema, requireAuth: true, requireSupport: fromSupport, name: 'replyToTicket' },
     async (input, { session }) => {
       const userId = session.user.id;
       await guard(userId);
@@ -114,7 +114,7 @@ export const setTicketClosedAction = createAction(
 );
 
 export const manageTicketAction = createAction(
-  { schema: manageTicketSchema, requireAuth: true, requireAdmin: true, name: 'manageTicket' },
+  { schema: manageTicketSchema, requireAuth: true, requireSupport: true, name: 'manageTicket' },
   async ({ id, status, priority, updatedAt }, { session }) => {
     await guard(session.user.id);
     const { count } = await prisma.supportTicket.updateMany({

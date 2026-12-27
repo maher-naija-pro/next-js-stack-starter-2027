@@ -1,8 +1,13 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fieldTokens, fieldTypes, parseFields } from './crud-fields.mjs';
 
-const usage = 'Usage: node scripts/generate.mjs crud <singular-name> (e.g. crud product)';
+const usage = `Usage: pnpm generate crud <singular-name> [field:type ...]
+Types: ${fieldTypes.join(', ')}. Add ? for an optional field. Default: name:string
+Quote optional fields, since ? is a shell wildcard:
+  pnpm generate crud product name:string price:float 'notes:text?' active:boolean`;
 const schemaPath = 'prisma/schema.prisma';
 
 function pluralize(name) {
@@ -123,9 +128,18 @@ function generate(tokens) {
     [`${api}/route.ts`, 'collection.ts'],
     [`${api}/[id]/route.ts`, 'member.ts'],
     [`${api}/route.test.ts`, 'route.test.ts'],
+    [`e2e/${slug}.spec.ts`, 'e2e.spec.ts'],
   ].map(([target, template]) => [target, render(template, tokens)]);
 
-  for (const dir of ['prisma', 'src', 'src/app', 'src/app/(app)', 'src/app/api', 'src/lib']) {
+  for (const dir of [
+    'e2e',
+    'prisma',
+    'src',
+    'src/app',
+    'src/app/(app)',
+    'src/app/api',
+    'src/lib',
+  ]) {
     if (!fs.lstatSync(dir).isDirectory()) throw new Error(`Expected a real directory: ${dir}`);
   }
   const stat = fs.lstatSync(schemaPath);
@@ -170,18 +184,23 @@ function generate(tokens) {
     for (const undo of created.reverse()) undo();
     throw error;
   }
+  const biome = 'node_modules/@biomejs/biome/bin/biome';
+  if (fs.existsSync(biome)) {
+    const paths = files.map(([target]) => target);
+    spawnSync(process.execPath, [biome, 'check', '--write', ...paths], { stdio: 'inherit' });
+  }
   console.log(`Generated ${Model}: /${slug} and /api/${slug}`);
   console.log(`Next: pnpm db:migrate --name add_${tokens.table} && pnpm db:generate`);
-  console.log(`Then: pnpm test ${api}/route.test.ts`);
+  console.log(`Then: pnpm test ${api}/route.test.ts && pnpm test:e2e e2e/${slug}.spec.ts`);
 }
 
-const [command, name, ...extra] = process.argv.slice(2);
+const [command, name, ...fields] = process.argv.slice(2);
 try {
   if (command === '--help' || command === '-h') {
     console.log(usage);
   } else {
-    if (command !== 'crud' || !name || extra.length) throw new Error(usage);
-    generate(names(name));
+    if (command !== 'crud' || !name) throw new Error(usage);
+    generate({ ...names(name), ...fieldTokens(parseFields(fields)) });
   }
 } catch (error) {
   console.error(error.message);

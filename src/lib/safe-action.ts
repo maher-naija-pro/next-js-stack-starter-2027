@@ -6,7 +6,7 @@ import { getMessages, translateError } from '@/i18n';
 import { getServerMessages } from '@/i18n/server';
 import { AppError } from '@/lib/api-error';
 import type { AuthSession } from '@/lib/auth';
-import { getServerSession, isAdmin } from '@/lib/auth-server';
+import { getServerSession, isAdmin, isSupportStaff } from '@/lib/auth-server';
 import { captureError } from '@/lib/error-log';
 
 export type ActionResult<TData = void> =
@@ -20,6 +20,7 @@ type CreateActionOptions<TSchema extends z.ZodType, TRequireAuth extends boolean
   schema: TSchema;
   requireAuth?: TRequireAuth;
   requireAdmin?: boolean;
+  requireSupport?: boolean;
   name?: string;
 };
 
@@ -69,14 +70,19 @@ export function createAction<
       };
     }
 
-    const needsSession = Boolean(options.requireAuth || options.requireAdmin);
+    const needsSession = Boolean(
+      options.requireAuth || options.requireAdmin || options.requireSupport,
+    );
     const session = needsSession ? await getServerSession() : null;
 
     if (needsSession && !session) {
       return { ok: false, error: messages.errors.unauthorized };
     }
 
-    if (options.requireAdmin && !isAdmin(session?.user)) {
+    if (
+      (options.requireAdmin && !isAdmin(session?.user)) ||
+      (options.requireSupport && !isSupportStaff(session?.user))
+    ) {
       return { ok: false, error: messages.errors.forbidden };
     }
 

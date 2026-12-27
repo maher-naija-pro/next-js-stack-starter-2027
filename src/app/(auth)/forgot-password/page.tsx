@@ -15,7 +15,9 @@ export default async function ForgotPasswordPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{messages.auth.forgotTitle}</CardTitle>
+        <CardTitle>
+          <h1>{messages.auth.forgotTitle}</h1>
+        </CardTitle>
         <CardDescription>{messages.auth.forgotSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>

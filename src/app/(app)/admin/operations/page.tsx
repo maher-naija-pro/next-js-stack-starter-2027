@@ -80,7 +80,7 @@ export default async function Operations() {
               <th>Service</th>
               <th>{fr ? 'État' : 'Status'}</th>
               <th>ms</th>
-              <th>{fr ? 'Dernier échec sur cette instance' : 'Last failure on this instance'}</th>
+              <th>{fr ? 'Dernier échec' : 'Last failure'}</th>
             </tr>
           </thead>
           <tbody>
@@ -89,7 +89,11 @@ export default async function Operations() {
                 <td className="py-3">{c.name}</td>
                 <td>{c.status}</td>
                 <td>{c.ms ?? '—'}</td>
-                <td>{c.error ?? '—'}</td>
+                <td>
+                  {c.failure
+                    ? `${c.failure.failedAt.toLocaleString(locale)} · ${c.failure.reason}`
+                    : '—'}
+                </td>
               </tr>
             ))}
           </tbody>

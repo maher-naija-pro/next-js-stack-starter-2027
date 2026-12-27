@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { format, formatDateTime, type Messages } from '@/i18n';
 import { useI18n } from '@/i18n/client';
+import { roleLabel } from '@/i18n/role-label';
 import type { NotificationType } from '@/lib/notifications';
 import { cn } from '@/lib/utils';
 
@@ -41,7 +42,7 @@ async function fetchNotifications(): Promise<NotificationList> {
 
 function getText(messages: Messages, type: NotificationType, data: Record<string, string>) {
   if (type === 'account.role_changed') {
-    const role = data.role === 'admin' ? messages.admin.roleAdmin : messages.admin.roleUser;
+    const role = roleLabel(messages, data.role);
     return format(messages.notifications[type], { role });
   }
   return format(messages.notifications[type] ?? type, data);

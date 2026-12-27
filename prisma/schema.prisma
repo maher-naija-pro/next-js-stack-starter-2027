@@ -352,12 +352,38 @@ model StoredFile {
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdAt      DateTime      @default(now())
+  /// In the trash since this date. The content stays on disk until the purge.
+  deletedAt      DateTime?
+  versions       StoredFileVersion[]
 
   @@index([userId, createdAt])
   @@index([organizationId, createdAt])
   @@index([userId, folder])
   @@index([organizationId, folder])
+  @@index([deletedAt])
   @@map("stored_file")
+}
+
+/// Previous name and folder of a file, written by a database trigger. Contents never change.
+model StoredFileVersion {
+  id        String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  fileId    String     @db.Uuid
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  name      String
+  folder    String     @db.VarChar(80)
+  createdAt DateTime   @default(now())
+
+  @@index([fileId, createdAt])
+  @@map("stored_file_version")
+}
+
+/// Last failure of each external service, shown on /admin/operations.
+model ServiceFailure {
+  service  String   @id
+  reason   String
+  failedAt DateTime
+
+  @@map("service_failure")
 }
 
 /// In-app notification. The text is translated on display from `type` and `data`.

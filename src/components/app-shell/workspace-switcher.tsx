@@ -47,7 +47,7 @@ export function WorkspaceSwitcher({
         <Button
           variant="ghost"
           disabled={isPending}
-          aria-label={messages.organization.switch}
+          aria-label={`${messages.organization.switch} · ${active?.name ?? messages.common.personalWorkspace}`}
           className="max-w-48 min-w-0 gap-2 px-2"
           data-testid="workspace-switcher"
         >

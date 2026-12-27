@@ -6,7 +6,7 @@ import { captureError } from '@/lib/error-log';
 import { logger } from '@/lib/logger';
 import { deliverDigests } from '@/lib/notification-digest';
 import { getBoss, type JobName, type JobPayloads } from '@/lib/queue';
-import { jobContext } from '@/lib/request-id';
+import { requestContext } from '@/lib/request-id';
 
 type JobHandlers = {
   [TName in JobName]: (data: JobPayloads[TName], jobId: string) => Promise<void>;
@@ -25,7 +25,7 @@ async function register<TName extends JobName>(name: TName, handler: JobHandlers
   await boss.work<JobPayloads[TName]>(name, async (jobs) => {
     for (const job of jobs) {
       const { requestId, ...payload } = job.data as JobPayloads[TName] & { requestId?: string };
-      await jobContext.run(requestId ?? job.id, async () => {
+      await requestContext.run(requestId ?? job.id, async () => {
         try {
           await handler(payload as JobPayloads[TName], job.id);
         } catch (error) {

@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import sharp from 'sharp';
 
-import type { StoredFile } from '@/generated/prisma/client';
+import type { Prisma, StoredFile } from '@/generated/prisma/client';
 import { AppError } from '@/lib/api-error';
 import { env } from '@/lib/env';
 import { canPreview, type ImageEdit, ROOT_FILTER } from '@/lib/file-media';
+import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { deleteObject, getObjectStream, putObject } from '@/lib/storage';
 import { type Workspace, workspaceOwner, workspaceWhere } from '@/lib/workspace';
@@ -66,6 +67,7 @@ export function documentWhere(workspace: Workspace, q = '', filter: string | nul
   return {
     ...workspaceWhere(workspace),
     kind: 'DOCUMENT' as const,
+    deletedAt: null,
     ...(filter ? { folder: filter === ROOT_FILTER ? '' : filter } : {}),
     ...(q ? { OR: [{ name: search }, { folder: search }, { mimeType: search }] } : {}),
   };
@@ -79,10 +81,31 @@ export async function getDocument(workspace: Workspace, id: string) {
   return file;
 }
 
+/** Moves a file to the trash. */
 export async function deleteDocument(workspace: Workspace, id: string) {
-  const file = await getDocument(workspace, id);
-  await prisma.storedFile.delete({ where: { id, ...documentWhere(workspace) } });
-  await deleteObject(file.key);
+  const { count } = await prisma.storedFile.updateMany({
+    where: { id, ...documentWhere(workspace) },
+    data: { deletedAt: new Date() },
+  });
+  if (!count) throw new AppError('File not found', 404, 'NOT_FOUND');
+}
+
+/** Permanently deletes the matching files of the trash, then their content. */
+export async function purgeDocuments(
+  where: Prisma.StoredFileWhereInput & { deletedAt: Prisma.DateTimeNullableFilter },
+): Promise<number> {
+  const files = await prisma.storedFile.findMany({ where, select: { id: true, key: true } });
+  let purged = 0;
+  for (const { id, key } of files) {
+    // Checked again: the file may have been restored in the meantime.
+    const { count } = await prisma.storedFile.deleteMany({ where: { AND: [where, { id }] } });
+    if (!count) continue;
+    purged += 1;
+    await deleteObject(key).catch((error) =>
+      logger.error({ err: error, key }, 'Could not delete stored file'),
+    );
+  }
+  return purged;
 }
 
 /** Never serve user-supplied bytes inline. Preview and copy both decode a single frame. */

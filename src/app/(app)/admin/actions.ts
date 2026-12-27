@@ -24,7 +24,7 @@ function refuseSelf(userId: string, currentUserId: string) {
 
 export const setRoleAction = createAction(
   {
-    schema: z.object({ userId: z.string(), role: z.enum(['user', 'admin']) }),
+    schema: z.object({ userId: z.string(), role: z.enum(['user', 'support', 'admin']) }),
     requireAuth: true,
     requireAdmin: true,
     name: 'setRole',

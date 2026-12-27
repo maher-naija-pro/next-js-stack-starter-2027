@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useDeferredValue, useEffect, useState } from 'react';
+import { setLocaleAction } from '@/app/actions/locale';
 import { NAV_ITEMS } from '@/components/app-shell/sidebar-nav';
 import { ItemStatusBadge } from '@/components/dashboard/item-status-badge';
 import { Button } from '@/components/ui/button';
@@ -13,13 +14,22 @@ import { Input } from '@/components/ui/input';
 import { isRouteEnabled } from '@/config/modules';
 import { format } from '@/i18n';
 import { useI18n } from '@/i18n/client';
+import { authClient } from '@/lib/auth-client';
 import type { ItemStatus } from '@/lib/item-status';
 
 type SearchResponse = {
   results: Array<{ id: string; title: string; description: string | null; status: ItemStatus }>;
 };
 
-export function SearchDialog({ isAdmin, scope }: { isAdmin: boolean; scope: string }) {
+export function SearchDialog({
+  isAdmin,
+  canCreate,
+  scope,
+}: {
+  isAdmin: boolean;
+  canCreate: boolean;
+  scope: string;
+}) {
   const router = useRouter();
   const { messages, locale } = useI18n();
   const { setTheme, resolvedTheme } = useTheme();
@@ -75,7 +85,26 @@ export function SearchDialog({ isAdmin, scope }: { isAdmin: boolean; scope: stri
     }
     go(`/dashboard?q=${encodeURIComponent(title)}`);
   };
+  const switchLocale = async () => {
+    setOpen(false);
+    await setLocaleAction(locale === 'fr' ? 'en' : 'fr');
+    router.refresh();
+  };
+  const signOut = async () => {
+    await authClient.signOut();
+    // Full reload: drops the data of this user cached in memory.
+    window.location.assign('/');
+  };
   const commands = [
+    ...(canCreate ? [{ name: messages.dashboard.newItem, run: () => go('/dashboard?new=1') }] : []),
+    ...(isRouteEnabled('/support')
+      ? [
+          {
+            name: locale === 'fr' ? 'Nouveau ticket' : 'New ticket',
+            run: () => go('/support?new=1'),
+          },
+        ]
+      : []),
     ...NAV_ITEMS.filter(
       (item) => isRouteEnabled(item.href) && (isAdmin || !('adminOnly' in item)),
     ).map((item) => ({ name: messages.common[item.label], run: () => go(item.href) })),
@@ -93,15 +122,19 @@ export function SearchDialog({ isAdmin, scope }: { isAdmin: boolean; scope: stri
         setOpen(false);
       },
     },
-  ].filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
+    { name: locale === 'fr' ? 'Switch to English' : 'Passer en français', run: switchLocale },
+    { name: messages.common.signOut, run: signOut },
+  ].filter((c) => c.name.toLowerCase().includes(input.trim().toLowerCase()));
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t.open} className="text-muted-foreground">
+        <Button variant="outline" size="sm" className="text-muted-foreground">
           <Search />
-          <span className="hidden lg:inline">{t.open}</span>
-          <kbd className="hidden font-mono text-[10px] lg:inline">⌘K</kbd>
+          <span className="sr-only lg:not-sr-only">{t.open}</span>
+          <span aria-hidden="true" className="hidden font-mono text-[10px] lg:inline">
+            ⌘K
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent

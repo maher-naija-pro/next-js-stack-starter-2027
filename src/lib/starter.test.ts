@@ -20,6 +20,16 @@ describe('maintenance', () => {
     state.mockResolvedValueOnce({ ...active, until: new Date(0) });
     expect(await maintenanceResponse(new NextRequest('https://example.org/'))).toBeNull();
   });
+  it('is translated for the visitor', async () => {
+    state.mockResolvedValueOnce(active);
+    const headers = { cookie: 'app-locale=fr' };
+    const response = await maintenanceResponse(
+      new NextRequest('https://example.org/', { headers }),
+    );
+    const html = await response?.text();
+    expect(html).toContain('<html lang="fr">');
+    expect(html).toContain('Maintenance en cours');
+  });
   it('serves a private 503 until a verified administrator is present', async () => {
     state.mockResolvedValue(active);
     const request = new NextRequest('https://example.org/', {
@@ -30,7 +40,9 @@ describe('maintenance', () => {
       .mockResolvedValueOnce({ user: { role: 'admin' } });
     const response = await maintenanceResponse(request);
     expect(response?.status).toBe(503);
-    expect(await response?.text()).toContain('Pause &lt;1h&gt;');
+    const html = await response?.text();
+    expect(html).toContain('Pause &lt;1h&gt;');
+    expect(html).toContain('<html lang="en">');
     expect(await maintenanceResponse(request)).toBeNull();
   });
 });
@@ -48,6 +60,11 @@ it('enforces tenant grants including explicitly empty roles', () => {
   expect(() => requirePermission(workspace, 'items:export')).toThrow('Forbidden');
   expect(can({ ...workspace, permissions: [] }, 'items:read')).toBe(false);
   expect(can({ ...workspace, role: 'owner' }, 'files:delete')).toBe(true);
+  // Without a custom role, members collaborate but do not manage billing.
+  const member = { ...workspace, permissions: undefined };
+  expect(can(member, 'billing:read')).toBe(true);
+  expect(can(member, 'billing:manage')).toBe(false);
+  expect(can({ ...workspace, permissions: ['billing:manage'] }, 'billing:manage')).toBe(true);
 });
 
 it('rejects stale, malformed and ambiguous choices', () => {

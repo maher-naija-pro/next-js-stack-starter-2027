@@ -1,4 +1,5 @@
 import { env } from '@/lib/env';
+import { purgeDocuments } from '@/lib/files';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 
@@ -47,9 +48,14 @@ export async function cleanupExpiredData() {
     }),
   ]);
 
+  const files = await purgeDocuments({
+    deletedAt: { lt: before(env.TRASH_RETENTION_DAYS ?? 30) },
+  });
+
   logger.info(
     {
       trash: trash.count,
+      trashedFiles: files,
       sessions: sessions.count,
       verifications: verifications.count,
       challenges: challenges.count,

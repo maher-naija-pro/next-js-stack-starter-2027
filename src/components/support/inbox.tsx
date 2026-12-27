@@ -7,13 +7,15 @@ import { TicketEditor } from '@/components/support/editor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { getServerMessages } from '@/i18n/server';
-import { requireAuth, requireRole } from '@/lib/auth-server';
+import { isSupportStaff, requireAuth, requireRole } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 
-export type InboxProps = { searchParams: Promise<{ id?: string; q?: string; page?: string }> };
+export type InboxProps = {
+  searchParams: Promise<{ id?: string; q?: string; page?: string; new?: string }>;
+};
 
 export async function Inbox({ searchParams, staff = false }: InboxProps & { staff?: boolean }) {
-  const session = staff ? await requireRole('admin') : await requireAuth('/support');
+  const session = staff ? await requireRole('support') : await requireAuth('/support');
   const { locale } = await getServerMessages();
   const t = supportCopy[locale];
   const path = staff ? '/admin/support' : '/support';
@@ -97,8 +99,13 @@ export async function Inbox({ searchParams, staff = false }: InboxProps & { staf
         title={staff ? t.queue : t.title}
         description={staff ? t.queueDescription : t.description}
       />
+      {!staff && isSupportStaff(session.user) && (
+        <Link className="underline" href="/admin/support">
+          {t.queue} →
+        </Link>
+      )}
       {!staff && (
-        <details>
+        <details key={params.new} open={params.new === '1'}>
           <summary className="cursor-pointer font-semibold">{t.create}</summary>
           <TicketEditor />
         </details>

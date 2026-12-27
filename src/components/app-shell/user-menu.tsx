@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/i18n/client';
+import { roleLabel } from '@/i18n/role-label';
 import { authClient } from '@/lib/auth-client';
 
 function getInitials(name: string): string {
@@ -62,7 +63,7 @@ export function UserMenu({
             <span className="truncate font-medium text-foreground">{user.name}</span>
             {user.role && (
               <Badge variant="secondary" className="text-[10px]">
-                {user.role === 'admin' ? messages.admin.roleAdmin : messages.admin.roleUser}
+                {roleLabel(messages, user.role)}
               </Badge>
             )}
           </div>

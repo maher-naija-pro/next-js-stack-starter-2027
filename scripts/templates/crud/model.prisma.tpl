@@ -2,7 +2,7 @@ model __Model__ {
   id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
+__prismaFields__
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

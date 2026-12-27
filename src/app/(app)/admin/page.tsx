@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const FILTERS = {
   admin: { role: 'admin' },
+  support: { role: 'support' },
   banned: { banned: true },
   unverified: { emailVerified: false },
 } satisfies Record<string, Prisma.UserWhereInput>;
@@ -25,7 +26,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [params, { messages }] = await Promise.all([
     loadTableParams(searchParams, {
       sorts: ['createdAt', 'name', 'email'],
-      filters: ['admin', 'banned', 'unverified'],
+      filters: ['admin', 'support', 'banned', 'unverified'],
     }),
     getServerMessages(),
   ]);

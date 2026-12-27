@@ -3,6 +3,9 @@ import type { Instrumentation } from 'next';
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
 
+  const { traceRequests } = await import('@/lib/trace-requests');
+  traceRequests();
+
   const { env } = await import('@/lib/env');
   const { markStarted } = await import('@/lib/startup');
   if (!env.JOBS_WORKER_ENABLED) markStarted();

@@ -4,6 +4,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, organization, twoFactor } from 'better-auth/plugins';
+import { adminAc, userAc } from 'better-auth/plugins/admin/access';
 
 import { siteConfig } from '@/config/site';
 import { getRequestLocale } from '@/i18n/request';
@@ -90,6 +91,8 @@ export const auth = betterAuth({
     admin({
       defaultRole: 'user',
       adminRoles: ['admin'],
+      // Support agents have no user management right; tickets check the role themselves.
+      roles: { admin: adminAc, user: userAc, support: userAc },
     }),
     twoFactor({ issuer: siteConfig.name }),
     passkey({ rpName: siteConfig.name }),

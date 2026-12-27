@@ -19,7 +19,9 @@ export default async function ResetPasswordPage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{messages.auth.resetTitle}</CardTitle>
+        <CardTitle>
+          <h1>{messages.auth.resetTitle}</h1>
+        </CardTitle>
         <CardDescription>{messages.auth.resetSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>

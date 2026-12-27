@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
@@ -30,6 +31,15 @@ export function CreateItemDialog() {
   const { messages } = useI18n();
   const t = messages.dashboard;
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const requested = useSearchParams().get('new') === '1';
+  // Opened from the command palette, on this page or another one.
+  useEffect(() => {
+    if (!requested) return;
+    setOpen(true);
+    router.replace(pathname);
+  }, [requested, router, pathname]);
   const schema = useMemo(() => createItemSchema(messages.validation), [messages]);
   const {
     register,

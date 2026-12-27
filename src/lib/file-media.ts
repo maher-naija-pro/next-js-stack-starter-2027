@@ -9,6 +9,14 @@ export const folderSchema = z
   .max(80)
   .refine((name) => name !== '.' && name !== '..' && !/[/\\\p{Cc}]/u.test(name));
 
+export const fileNameSchema = z
+  .string()
+  .trim()
+  .normalize()
+  .min(1)
+  .max(200)
+  .refine((name) => name !== '.' && name !== '..' && !/[/\\\p{Cc}]/u.test(name));
+
 export function canPreview(mimeType: string) {
   return ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType);
 }

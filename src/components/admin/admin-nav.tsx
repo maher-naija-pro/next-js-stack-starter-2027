@@ -17,7 +17,7 @@ const LINKS = [
   { href: '/admin/flags', label: 'navFlags' },
 ] as const;
 
-export function AdminNav() {
+export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const { messages } = useI18n();
 
@@ -26,7 +26,9 @@ export function AdminNav() {
       aria-label={messages.admin.title}
       className="flex gap-1 overflow-x-auto border-b border-border"
     >
-      {LINKS.filter((link) => isRouteEnabled(link.href)).map(({ href, label }) => {
+      {LINKS.filter(
+        (link) => isRouteEnabled(link.href) && (isAdmin || link.href === '/admin/support'),
+      ).map(({ href, label }) => {
         const active = pathname === href;
         return (
           <Link

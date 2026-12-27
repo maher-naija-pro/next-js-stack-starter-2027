@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { modules } from '@/config/modules';
 import { apiError, handleApiError } from '@/lib/api-error';
-import { isAdmin, requireApiSession } from '@/lib/auth-server';
+import { isSupportStaff, requireApiSession } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,7 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const file = await prisma.supportAttachment.findFirst({
       where: {
         id: id.data,
-        ...(isAdmin(user) ? {} : { message: { ticket: { userId: user.id } } }),
+        ...(isSupportStaff(user) ? {} : { message: { ticket: { userId: user.id } } }),
       },
       select: { name: true, content: true },
     });

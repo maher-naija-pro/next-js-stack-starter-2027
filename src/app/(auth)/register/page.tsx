@@ -19,7 +19,9 @@ export default async function RegisterPage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{messages.auth.registerTitle}</CardTitle>
+        <CardTitle>
+          <h1>{messages.auth.registerTitle}</h1>
+        </CardTitle>
         <CardDescription>{messages.auth.registerSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>
