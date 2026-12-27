@@ -58,6 +58,7 @@ import { OnboardingWizard } from '@/components/onboarding-wizard';
 import { TabFilter } from '@/components/tab-filter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { authEnabled, databaseEnabled } from '@/config/features';
 import { siteConfig } from '@/config/site';
 import { getMarketingMessages, type MarketingItem } from '@/i18n/messages/marketing';
 import { getServerLocale } from '@/i18n/server';
@@ -436,6 +437,8 @@ function SectionHeading({
 
 export default async function Home() {
   const t = getMarketingMessages(await getServerLocale());
+  const hasAuth = authEnabled();
+  const hasDb = databaseEnabled();
   const included = OPTIONAL_GROUPS.flatMap((group) => group.items).filter((item) => item.included);
   const stats = [
     { value: String(CORE_STACK.length), label: t.stats.layers },
@@ -486,13 +489,20 @@ export default async function Home() {
           </p>
 
           <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="h-11 px-5 text-sm">
-              <Link href="/register">
-                {t.hero.primary}
-                <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 px-5 text-sm">
+            {hasAuth && (
+              <Button asChild size="lg" className="h-11 px-5 text-sm">
+                <Link href="/register">
+                  {t.hero.primary}
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+            )}
+            <Button
+              asChild
+              size="lg"
+              variant={hasAuth ? 'outline' : 'default'}
+              className="h-11 px-5 text-sm"
+            >
               <a href="#live">{t.hero.secondary}</a>
             </Button>
           </div>
@@ -722,15 +732,17 @@ export default async function Home() {
           />
 
           <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t.live.auth}</CardTitle>
-                <CardDescription>{t.live.authHint}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <AuthStatus />
-              </CardContent>
-            </Card>
+            {hasAuth && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t.live.auth}</CardTitle>
+                  <CardDescription>{t.live.authHint}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <AuthStatus />
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>
@@ -774,15 +786,17 @@ export default async function Home() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>{t.live.forms}</CardTitle>
-                <CardDescription>{t.live.formsHint}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ContactForm />
-              </CardContent>
-            </Card>
+            {hasDb && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t.live.forms}</CardTitle>
+                  <CardDescription>{t.live.formsHint}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ContactForm />
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </section>
@@ -809,14 +823,16 @@ export default async function Home() {
                 {t.cta.clone}
               </a>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="h-11 border-primary-foreground/30 bg-transparent px-5 text-sm text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
-            >
-              <Link href="/dashboard">{t.cta.dashboard}</Link>
-            </Button>
+            {hasAuth && (
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="h-11 border-primary-foreground/30 bg-transparent px-5 text-sm text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+              >
+                <Link href="/dashboard">{t.cta.dashboard}</Link>
+              </Button>
+            )}
           </div>
         </div>
       </section>

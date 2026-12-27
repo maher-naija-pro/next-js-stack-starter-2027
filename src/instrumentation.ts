@@ -6,10 +6,13 @@ export async function register() {
   const { traceRequests } = await import('@/lib/trace-requests');
   traceRequests();
 
+  const { databaseEnabled } = await import('@/config/features');
   const { env } = await import('@/lib/env');
   const { markStarted } = await import('@/lib/startup');
-  if (!env.JOBS_WORKER_ENABLED) markStarted();
-  if (!env.JOBS_WORKER_ENABLED) return;
+  if (!databaseEnabled() || !env.JOBS_WORKER_ENABLED) {
+    markStarted();
+    return;
+  }
 
   const { logger } = await import('@/lib/logger');
   const { startWorkers } = await import('@/jobs');

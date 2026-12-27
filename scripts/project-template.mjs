@@ -305,7 +305,7 @@ function transform(file, text, options, flags) {
       text = text
         .replace(/^import .*page-view-tracker.*\n/m, '')
         .replace('ConsentGate, ', '')
-        .replace(/^\s*\{modules.analytics && \([\s\S]*?\)\}\n/m, '\n');
+        .replace(/^\s*\{(?:modules\.analytics|analyticsActive) && \([\s\S]*?\)\}\n/m, '\n');
     if (file === 'src/lib/features.test.ts')
       text = text
         .replace(/^import .*lib\/analytics.*\n/m, '')

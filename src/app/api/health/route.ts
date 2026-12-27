@@ -1,3 +1,4 @@
+import { databaseEnabled } from '@/config/features';
 import { apiError, apiOk } from '@/lib/api-error';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
@@ -7,6 +8,9 @@ import { prisma } from '@/lib/prisma';
 // Checks the DB, not just "is the Node process alive" — a container can be
 // "up" while unable to serve any real request if Postgres is unreachable.
 export async function GET() {
+  if (!databaseEnabled()) {
+    return apiOk({ status: 'ok', database: 'disabled' });
+  }
   try {
     await prisma.$queryRaw`SELECT 1`;
     return apiOk({ status: 'ok' });

@@ -5,6 +5,7 @@ import { CookiePreferences } from '@/components/cookie-consent';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
+import { authEnabled } from '@/config/features';
 import { legalCopy, legalSlugs } from '@/config/legal';
 import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
@@ -13,6 +14,7 @@ import { getServerMessages } from '@/i18n/server';
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
   const { locale, messages } = await getServerMessages();
+  const hasAuth = authEnabled();
 
   return (
     <div className="flex min-h-full flex-col">
@@ -66,15 +68,19 @@ export default async function MarketingLayout({ children }: { children: React.Re
                 GitHub
               </a>
             </Button>
-            <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
-              <Link href="/login">{messages.common.signIn}</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/dashboard">
-                {messages.common.dashboard}
-                <ArrowRight className="size-3.5" />
-              </Link>
-            </Button>
+            {hasAuth && (
+              <>
+                <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
+                  <Link href="/login">{messages.common.signIn}</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link href="/dashboard">
+                    {messages.common.dashboard}
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </header>

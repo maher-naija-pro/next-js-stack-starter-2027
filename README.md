@@ -1,9 +1,9 @@
 # next-js-stack-starter-2026
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![CI](https://github.com/maher-naija-pro/next-js-stack-starter-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/maher-naija-pro/next-js-stack-starter-2026/actions/workflows/ci.yml)
+[![CI](https://github.com/maher-naija-pro/next-js-stack-starter-2027/actions/workflows/ci.yml/badge.svg)](https://github.com/maher-naija-pro/next-js-stack-starter-2027/actions/workflows/ci.yml)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
-[![GitHub stars](https://img.shields.io/github/stars/maher-naija-pro/next-js-stack-starter-2026?style=social)](https://github.com/maher-naija-pro/next-js-stack-starter-2026)
+[![GitHub stars](https://img.shields.io/github/stars/maher-naija-pro/next-js-stack-starter-2027?style=social)](https://github.com/maher-naija-pro/next-js-stack-starter-2027)
 
 > **The Next.js starter built for AI coding agents — type "Add Stripe" in Claude Code and it's installed, wired, and verified.**
 
@@ -100,9 +100,24 @@ export BETTER_AUTH_URL=https://your-real-domain.com
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-The app exposes `/api/health` (checked by the Dockerfile's `HEALTHCHECK` and useful for a load balancer/orchestrator) — it pings the DB, not just process liveness. For Kubernetes-style probes, use `/api/health/live`, `/api/health/ready` and `/api/health/startup`. Administrators can check external services and enable maintenance mode at `/admin/operations`.
+The app exposes `/api/health` (checked by the Dockerfile's `HEALTHCHECK` and useful for a load balancer/orchestrator) — it pings the DB, not just process liveness (with the database disabled, it returns `200` and `"database": "disabled"`). For Kubernetes-style probes, use `/api/health/live`, `/api/health/ready` and `/api/health/startup`. Administrators can check external services and enable maintenance mode at `/admin/operations`.
 
 Before publishing, replace the bracketed placeholders in `src/config/legal.ts` and have the texts reviewed.
+
+### Running without a database (Vercel showcase)
+
+Two environment variables switch off everything that needs PostgreSQL or Better Auth, so the public site can be deployed on its own:
+
+| Variable | Default | When `false` |
+|---|---|---|
+| `DATABASE_ENABLED` | `false` on Vercel, `true` elsewhere | No PostgreSQL: background jobs, analytics, the contact form and maintenance mode are off. Auth is off too. `DATABASE_URL` is not required. |
+| `AUTH_ENABLED` | `false` on Vercel, `true` elsewhere | No sign-in, dashboard, admin or REST API. `BETTER_AUTH_SECRET` is not required. |
+
+The home page, blog, docs, legal pages and health checks keep working; routes that need a disabled feature return `404`, and links to them are hidden on the public pages.
+
+To run the full app on Vercel, set both variables to `true`, along with `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL`, and apply the migrations to that database with `prisma migrate deploy`.
+
+If you add a public route that needs neither feature, list it in `PUBLIC_ROUTES` in `src/config/features.ts`; otherwise it returns `404` while auth is off.
 
 ## Adding optional components
 
@@ -130,5 +145,5 @@ The skill never substitutes a different tool than what STACK.md specifies — if
 
 See [STACK.md](./STACK.md) for the full list of 30+ optional integrations and the reasoning behind each pick.
 
-**🔗 Live demo → [next-js-stack-starter-2026.vercel.app](https://next-js-stack-starter-2026.vercel.app/)**
+**🔗 Live demo → [next-js-stack-starter-2026.vercel.app](https://next-js-stack-starter-2026.vercel.app/)** (public site only: the demo runs without a database, so sign-in and the dashboard are disabled)
 

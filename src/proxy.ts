@@ -1,5 +1,6 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
+import { authEnabled, databaseEnabled, isRouteAvailable } from '@/config/features';
 import { isRouteEnabled } from '@/config/modules';
 import { maintenanceResponse } from '@/lib/maintenance';
 import { requestContext } from '@/lib/request-id';
@@ -27,9 +28,13 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set('x-request-id', requestId);
   const pathname = request.nextUrl.pathname;
-  const response = !isRouteEnabled(pathname)
-    ? new NextResponse(null, { status: 404 })
-    : ((await maintenanceResponse(request)) ?? checkSession(request, headers));
+  const response =
+    !isRouteEnabled(pathname) || !isRouteAvailable(pathname)
+      ? new NextResponse(null, { status: 404 })
+      : ((databaseEnabled() ? await maintenanceResponse(request) : null) ??
+        (authEnabled()
+          ? checkSession(request, headers)
+          : NextResponse.next({ request: { headers } })));
   response.headers.set('x-request-id', requestId);
   return response;
 }

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 
+import { authEnabled } from '@/config/features';
 import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { docsSource, getBlogPosts } from '@/lib/source';
@@ -13,18 +14,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 1,
     },
-    {
-      url: `${siteConfig.url}/login`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
-    {
-      url: `${siteConfig.url}/register`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
+    ...(authEnabled()
+      ? [
+          {
+            url: `${siteConfig.url}/login`,
+            lastModified: now,
+            changeFrequency: 'monthly' as const,
+            priority: 0.5,
+          },
+          {
+            url: `${siteConfig.url}/register`,
+            lastModified: now,
+            changeFrequency: 'monthly' as const,
+            priority: 0.5,
+          },
+        ]
+      : []),
     ...['terms', 'privacy', 'cookies', 'legal'].map((path) => ({
       url: `${siteConfig.url}/${path}`,
     })),

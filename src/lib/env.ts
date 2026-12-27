@@ -1,12 +1,18 @@
 import { createEnv } from '@t3-oss/env-nextjs';
 import { z } from 'zod';
 
+import { authEnabled, databaseEnabled } from '@/config/features';
+
 const booleanString = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 export const env = createEnv({
   server: {
-    DATABASE_URL: z.url(),
-    BETTER_AUTH_SECRET: z.string().min(16, 'BETTER_AUTH_SECRET must be at least 16 characters'),
+    DATABASE_ENABLED: booleanString.optional(),
+    AUTH_ENABLED: booleanString.optional(),
+    DATABASE_URL: databaseEnabled() ? z.url() : z.url().optional(),
+    BETTER_AUTH_SECRET: authEnabled()
+      ? z.string().min(16, 'BETTER_AUTH_SECRET must be at least 16 characters')
+      : z.string().min(16).optional(),
     BETTER_AUTH_URL: z.url().default('http://localhost:5002'),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     LOG_LEVEL: z
@@ -40,6 +46,8 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_NAME: z.string().min(1).default('Stack 2026'),
   },
   runtimeEnv: {
+    DATABASE_ENABLED: process.env.DATABASE_ENABLED,
+    AUTH_ENABLED: process.env.AUTH_ENABLED,
     DATABASE_URL: process.env.DATABASE_URL,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,

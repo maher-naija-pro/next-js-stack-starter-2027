@@ -7,6 +7,7 @@ import { PageViewTracker } from '@/components/page-view-tracker';
 import { QueryProvider } from '@/components/query-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
+import { databaseEnabled } from '@/config/features';
 import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { I18nProvider } from '@/i18n/client';
@@ -47,6 +48,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const { locale, messages } = await getServerMessages();
+  const analyticsActive = modules.analytics && databaseEnabled();
 
   return (
     <html
@@ -59,9 +61,9 @@ export default async function RootLayout({
           <NuqsAdapter>
             <QueryProvider>
               <I18nProvider locale={locale} messages={messages}>
-                <CookieConsent analyticsEnabled={modules.analytics}>
+                <CookieConsent analyticsEnabled={analyticsActive}>
                   {children}
-                  {modules.analytics && (
+                  {analyticsActive && (
                     <ConsentGate category="analytics">
                       <PageViewTracker />
                     </ConsentGate>
