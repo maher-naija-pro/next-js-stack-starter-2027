@@ -11,6 +11,7 @@ import { requireAuth } from '@/lib/auth-server';
 import { dashboardChartsFlag } from '@/lib/flags';
 import { ITEM_STATUSES } from '@/lib/item-status';
 import { getItemActivity, getItemStats, ITEM_SORTS, listItems } from '@/lib/items';
+import { can } from '@/lib/permissions';
 import { loadTableParams, PAGE_SIZE } from '@/lib/table-params';
 import { getWorkspace } from '@/lib/workspace';
 
@@ -31,6 +32,7 @@ export default async function DashboardPage({
     dashboardChartsFlag(),
     getServerMessages(),
   ]);
+  if (!can(workspace, 'items:read')) return <p>{messages.errors.forbidden}</p>;
   const [{ items, total }, stats, activity] = await Promise.all([
     listItems(workspace, { ...params, status: params.filter, perPage: PAGE_SIZE }),
     getItemStats(workspace),
@@ -84,6 +86,12 @@ export default async function DashboardPage({
       )}
 
       <ItemsManager
+        access={{
+          create: can(workspace, 'items:create'),
+          update: can(workspace, 'items:update'),
+          remove: can(workspace, 'items:delete'),
+          export: can(workspace, 'items:export'),
+        }}
         // Remounted when the workspace changes, so that the search box is cleared.
         key={workspace.type === 'organization' ? workspace.organizationId : 'personal'}
         items={items.map(({ id, title, description, status, createdAt }) => ({

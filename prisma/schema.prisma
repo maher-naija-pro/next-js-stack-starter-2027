@@ -46,8 +46,13 @@ model User {
   items           Item[]
   storedFiles     StoredFile[]
   notifications   Notification[]
+  notificationPreferences NotificationPreference[]
+  notificationDigests     NotificationDigest[]
+  pushSubscriptions       PushSubscription[]
   auditLogs       AuditLog[]
   billingCustomer BillingCustomer?
+  supportTickets  SupportTicket[]
+  supportMessages SupportMessage[]
 
   @@unique([email])
   @@map("user")
@@ -149,6 +154,7 @@ model Organization {
   teams       Team[]
   members     Member[]
   invitations Invitation[]
+  accessRoles AccessRole[]
 
   items           Item[]
   storedFiles     StoredFile[]
@@ -189,6 +195,8 @@ model TeamMember {
 
 model Member {
   id             String       @id
+  accessRoleId   String?      @db.Uuid
+  accessRole     AccessRole?  @relation(fields: [accessRoleId], references: [id], onDelete: Restrict)
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
@@ -269,6 +277,8 @@ enum ItemStatus {
 /// The migration also creates the "item_search_idx" full-text index, which Prisma cannot declare.
 model Item {
   id             String                 @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  deletedAt      DateTime?
+  versions       ItemVersion[]
   title          String
   description    String?
   status         ItemStatus             @default(TODO)
@@ -285,7 +295,41 @@ model Item {
   @@index([userId, createdAt])
   @@index([organizationId, createdAt])
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "item_title_trgm_idx")
+  @@index([deletedAt])
   @@map("item")
+}
+
+model ItemVersion {
+  id          String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  itemId      String     @db.Uuid
+  item        Item       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      ItemStatus
+  createdAt   DateTime   @default(now())
+
+  @@index([itemId, createdAt])
+  @@map("item_version")
+}
+
+model AccessRole {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  permissions    String[]
+  members        Member[]
+
+  @@unique([organizationId, name])
+  @@map("access_role")
+}
+
+model Maintenance {
+  id      Int      @id
+  message String
+  until   DateTime
+
+  @@map("maintenance")
 }
 
 enum FileKind {
@@ -299,6 +343,8 @@ model StoredFile {
   key            String        @unique
   kind           FileKind
   name           String
+  /// Workspace-local folder label; the empty string denotes the root. Never part of the storage key.
+  folder         String        @default("") @db.VarChar(80)
   mimeType       String
   size           Int
   userId         String?
@@ -309,6 +355,8 @@ model StoredFile {
 
   @@index([userId, createdAt])
   @@index([organizationId, createdAt])
+  @@index([userId, folder])
+  @@index([organizationId, folder])
   @@map("stored_file")
 }
 
@@ -435,4 +483,118 @@ model StripeEvent {
   createdAt      DateTime  @default(now())
 
   @@map("stripe_event")
+}
+
+enum NotificationFrequency {
+  OFF
+  IMMEDIATE
+  DAILY
+}
+
+enum NotificationChannel {
+  inApp
+  email
+  push
+}
+
+model NotificationPreference {
+  userId String
+  user   User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   String
+  locale String
+  inApp  NotificationFrequency @default(IMMEDIATE)
+  email  NotificationFrequency @default(OFF)
+  push   NotificationFrequency @default(OFF)
+
+  @@id([userId, type])
+  @@map("notification_preference")
+}
+
+/// One pending batch per UTC day. A crashed worker's lease expires on the next hourly run.
+model NotificationDigest {
+  id         String              @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel    NotificationChannel
+  day        DateTime            @db.Date
+  events     Json[]
+  claimedAt  DateTime?
+
+  @@unique([userId, channel, day])
+  @@index([day, claimedAt])
+  @@map("notification_digest")
+}
+
+model PushSubscription {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint String @unique
+  auth     String
+  p256dh   String
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+  CLOSED
+}
+
+/// Tickets are personal, regardless of the requester's active workspace.
+model SupportTicket {
+  id        String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String           @db.VarChar(160)
+  priority  SupportPriority  @default(NORMAL)
+  status    SupportStatus    @default(OPEN)
+  messages  SupportMessage[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([userId, updatedAt])
+  @@index([status, updatedAt])
+  @@index([updatedAt])
+  @@map("support_ticket")
+}
+
+model SupportMessage {
+  id          String              @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  ticketId    String              @db.Uuid
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId    String?
+  author      User?               @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  fromSupport Boolean
+  body        String              @db.VarChar(8000)
+  attachments SupportAttachment[]
+  createdAt   DateTime            @default(now())
+
+  @@index([ticketId, createdAt])
+  @@index([authorId])
+  @@map("support_message")
+}
+
+/// Private bytes are written and deleted atomically with their message.
+model SupportAttachment {
+  id        String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  messageId String         @db.Uuid
+  message   SupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name      String         @db.VarChar(160)
+  size      Int
+  content   Bytes
+
+  @@index([messageId])
+  @@map("support_attachment")
 }

@@ -30,7 +30,7 @@ function keywordSearch(workspace: Workspace, query: string) {
   return prisma.$queryRaw<SearchResult[]>`
     SELECT "id", "title", "description", "status"::text AS "status"
     FROM "item", websearch_to_tsquery('simple', ${query}) AS query
-    WHERE ${workspaceSql(workspace)}
+    WHERE "deletedAt" IS NULL AND ${workspaceSql(workspace)}
       AND (${document} @@ query OR "title" ILIKE ${pattern} OR ${query} <% "title")
     ORDER BY
       ts_rank(${document}, query) + word_similarity(${query}, "title") DESC,
@@ -48,7 +48,7 @@ async function semanticSearch(workspace: Workspace, query: string): Promise<Sear
         SELECT "id", "title", "description", "status"::text AS "status",
           "embedding" <=> ${embedding}::vector AS "distance"
         FROM "item"
-        WHERE ${workspaceSql(workspace)} AND "embeddingModel" = ${env.EMBEDDINGS_MODEL}
+        WHERE "deletedAt" IS NULL AND ${workspaceSql(workspace)} AND "embeddingModel" = ${env.EMBEDDINGS_MODEL}
       ) AS candidates
       WHERE "distance" < ${MAX_DISTANCE}
       ORDER BY "distance"

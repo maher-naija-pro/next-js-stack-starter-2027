@@ -32,7 +32,9 @@ test('admin manages a user: role, impersonation, suspension', async ({ page, bro
 
   await openMenu();
   await page.getByRole('menuitem', { name: 'Impersonate' }).click();
-  await expect(page.getByText(`You are signed in as ${target.name}.`)).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: `You are signed in as ${target.name}.` }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Return to my account' }).click();
   await expect(page).toHaveURL(/\/admin/);
 
@@ -101,7 +103,7 @@ test('admin turns a feature off with a flag', async ({ page }) => {
   await expect(chart).toBeVisible();
 });
 
-test('page views are counted without cookies', async ({ browser }) => {
+test('page views require consent', async ({ browser }) => {
   // Headless browsers identify themselves as such and are ignored as bots.
   const context = await browser.newContext({
     userAgent: 'Mozilla/5.0 (E2E) Firefox/150.0',
@@ -117,7 +119,10 @@ test('page views are counted without cookies', async ({ browser }) => {
   const before = await count();
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accept all' })).toBeVisible();
+  expect(await count()).toBe(before);
+  await page.getByRole('button', { name: 'Accept all' }).click();
   await expect.poll(count).toBeGreaterThan(before);
-  expect(await context.cookies()).toHaveLength(0);
+  expect((await context.cookies()).map((c) => c.name)).toContain('app-consent');
   await context.close();
 });

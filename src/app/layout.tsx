@@ -2,13 +2,16 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Space_Grotesk } from 'next/font/google';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
+import { ConsentGate, CookieConsent } from '@/components/cookie-consent';
 import { PageViewTracker } from '@/components/page-view-tracker';
 import { QueryProvider } from '@/components/query-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
+import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { I18nProvider } from '@/i18n/client';
 import { getServerMessages } from '@/i18n/server';
+import { socialMetadata } from '@/lib/social-metadata';
 
 import './globals.css';
 
@@ -35,18 +38,7 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  openGraph: {
-    type: 'website',
-    siteName: siteConfig.name,
-    title: siteConfig.fullName,
-    description: siteConfig.description,
-    url: siteConfig.url,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: siteConfig.fullName,
-    description: siteConfig.description,
-  },
+  ...socialMetadata({ path: '/', title: siteConfig.fullName }),
 };
 
 export default async function RootLayout({
@@ -67,9 +59,15 @@ export default async function RootLayout({
           <NuqsAdapter>
             <QueryProvider>
               <I18nProvider locale={locale} messages={messages}>
-                {children}
+                <CookieConsent analyticsEnabled={modules.analytics}>
+                  {children}
+                  {modules.analytics && (
+                    <ConsentGate category="analytics">
+                      <PageViewTracker />
+                    </ConsentGate>
+                  )}
+                </CookieConsent>
               </I18nProvider>
-              <PageViewTracker />
               <Toaster />
             </QueryProvider>
           </NuqsAdapter>

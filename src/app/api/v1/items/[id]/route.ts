@@ -18,7 +18,9 @@ async function readId({ params }: Context): Promise<string> {
 
 export const GET = withApiKey<Context>('read', async (_request, workspace, context) => {
   const id = await readId(context);
-  const item = await prisma.item.findFirst({ where: { id, ...workspaceWhere(workspace) } });
+  const item = await prisma.item.findFirst({
+    where: { id, deletedAt: null, ...workspaceWhere(workspace) },
+  });
   if (!item) throw notFound();
   return apiOk(serializeItem(item));
 });

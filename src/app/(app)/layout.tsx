@@ -10,6 +10,7 @@ import { UserMenu } from '@/components/app-shell/user-menu';
 import { WorkspaceSwitcher } from '@/components/app-shell/workspace-switcher';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { isAdmin, requireAuth } from '@/lib/auth-server';
 import { globalSearchFlag } from '@/lib/flags';
@@ -21,11 +22,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const adminUser = isAdmin(session.user);
   const [workspace, organizations, searchEnabled] = await Promise.all([
     getWorkspace(session),
-    prisma.organization.findMany({
-      where: { members: { some: { userId: session.user.id } } },
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true },
-    }),
+    modules.organization
+      ? prisma.organization.findMany({
+          where: { members: { some: { userId: session.user.id } } },
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true },
+        })
+      : [],
     globalSearchFlag(),
   ]);
 
@@ -54,13 +57,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/80 px-4 backdrop-blur md:px-6">
           <div className="flex items-center gap-2">
             <MobileNav isAdmin={adminUser} />
-            <WorkspaceSwitcher
-              organizations={organizations}
-              activeId={workspace.type === 'organization' ? workspace.organizationId : null}
-            />
+            {modules.organization && (
+              <WorkspaceSwitcher
+                organizations={organizations}
+                activeId={workspace.type === 'organization' ? workspace.organizationId : null}
+              />
+            )}
           </div>
           <div className="flex items-center gap-1.5">
-            {searchEnabled && <SearchDialog />}
+            {searchEnabled && (
+              <SearchDialog
+                isAdmin={adminUser}
+                scope={`${session.user.id}:${workspace.type === 'organization' ? workspace.organizationId : 'personal'}`}
+              />
+            )}
             <NotificationBell />
             <LocaleSwitcher />
             <ThemeToggle />

@@ -2,12 +2,14 @@ import { PgBoss, type Queue, type SendOptions } from 'pg-boss';
 
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
+import { requestId } from '@/lib/request-id';
 
 export type JobPayloads = {
   'email.send': { to: string; subject: string; html: string; text: string };
   'stripe.sync': { eventId: string };
   'item.embed': { itemId: string };
   'maintenance.cleanup': Record<string, never>;
+  'notification.digest': Record<string, never>;
 };
 
 export type JobName = keyof JobPayloads;
@@ -20,6 +22,7 @@ export const QUEUES: Record<JobName, Omit<Queue, 'name'>> = {
   'stripe.sync': { ...RETRY, retryLimit: 10 },
   'item.embed': RETRY,
   'maintenance.cleanup': { retryLimit: 1 },
+  'notification.digest': { retryLimit: 1 },
 };
 
 const globalForQueue = globalThis as unknown as { pgBoss?: Promise<PgBoss> };
@@ -59,5 +62,5 @@ export async function enqueue<TName extends JobName>(
   options?: SendOptions,
 ): Promise<string | null> {
   const boss = await getBoss();
-  return boss.send(name, data, options);
+  return boss.send(name, { ...data, requestId: await requestId() }, options);
 }

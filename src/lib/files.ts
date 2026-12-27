@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import type { StoredFile } from '@/generated/prisma/client';
 import { AppError } from '@/lib/api-error';
 import { env } from '@/lib/env';
+import { canPreview, type ImageEdit, ROOT_FILTER } from '@/lib/file-media';
 import { prisma } from '@/lib/prisma';
 import { deleteObject, getObjectStream, putObject } from '@/lib/storage';
 import { type Workspace, workspaceOwner, workspaceWhere } from '@/lib/workspace';
@@ -31,7 +32,9 @@ export async function readUpload(request: Request): Promise<File> {
 }
 
 async function store(
-  data: Pick<StoredFile, 'kind' | 'name' | 'mimeType' | 'userId' | 'organizationId'>,
+  data: Pick<StoredFile, 'kind' | 'name' | 'mimeType' | 'userId' | 'organizationId'> & {
+    folder?: string;
+  },
   body: Buffer,
 ) {
   const key = `${data.kind.toLowerCase()}/${randomUUID()}`;
@@ -44,10 +47,11 @@ async function store(
   }
 }
 
-export async function createDocument(workspace: Workspace, file: File) {
+export async function createDocument(workspace: Workspace, file: File, folder = '') {
   return store(
     {
       kind: 'DOCUMENT',
+      folder,
       name: path.basename(file.name).slice(0, 200) || 'file',
       mimeType: file.type.slice(0, 100) || 'application/octet-stream',
       ...workspaceOwner(workspace),
@@ -56,14 +60,94 @@ export async function createDocument(workspace: Workspace, file: File) {
   );
 }
 
-export async function deleteDocument(workspace: Workspace, id: string): Promise<boolean> {
+export function documentWhere(workspace: Workspace, q = '', filter: string | null = null) {
+  // PostgreSQL ILIKE treats %, _ and \ specially. Search for literal input.
+  const search = { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
+  return {
+    ...workspaceWhere(workspace),
+    kind: 'DOCUMENT' as const,
+    ...(filter ? { folder: filter === ROOT_FILTER ? '' : filter } : {}),
+    ...(q ? { OR: [{ name: search }, { folder: search }, { mimeType: search }] } : {}),
+  };
+}
+
+export async function getDocument(workspace: Workspace, id: string) {
   const file = await prisma.storedFile.findFirst({
-    where: { id, kind: 'DOCUMENT', ...workspaceWhere(workspace) },
+    where: { id, ...documentWhere(workspace) },
   });
-  if (!file) return false;
-  await prisma.storedFile.delete({ where: { id } });
+  if (!file) throw new AppError('File not found', 404, 'NOT_FOUND');
+  return file;
+}
+
+export async function deleteDocument(workspace: Workspace, id: string) {
+  const file = await getDocument(workspace, id);
+  await prisma.storedFile.delete({ where: { id, ...documentWhere(workspace) } });
   await deleteObject(file.key);
-  return true;
+}
+
+/** Never serve user-supplied bytes inline. Preview and copy both decode a single frame. */
+async function renderImage(file: StoredFile, edit?: ImageEdit) {
+  const invalid = new AppError('Unsupported image', 400, 'INVALID_IMAGE');
+  if (!canPreview(file.mimeType)) throw invalid;
+  if (file.size > getMaxUploadMb() * 1024 * 1024) {
+    throw new AppError('File too large', 413, 'FILE_TOO_LARGE');
+  }
+  const data = await new Response(getObjectStream(file.key)).arrayBuffer();
+  try {
+    const image = sharp(data, { limitInputPixels: 50_000_000, pages: 1 });
+    const {
+      format,
+      autoOrient: { width, height },
+    } = await image.metadata();
+    if (`image/${format}` !== file.mimeType) throw invalid;
+    image.autoOrient();
+    if (edit) {
+      const crop = edit.crop;
+      const left = Math.floor((width * crop.left) / 100);
+      const top = Math.floor((height * crop.top) / 100);
+      image.extract({
+        left,
+        top,
+        width: width - left - Math.floor((width * crop.right) / 100),
+        height: height - top - Math.floor((height * crop.bottom) / 100),
+      });
+    } else {
+      image.resize(1280, 1280, { fit: 'inside', withoutEnlargement: true });
+    }
+    return await image.webp({ quality: edit?.quality ?? 80 }).toBuffer();
+  } catch {
+    throw invalid;
+  }
+}
+
+export async function imagePreviewResponse(file: StoredFile) {
+  const body = await renderImage(file);
+  return new Response(new Uint8Array(body), {
+    headers: {
+      'Content-Type': 'image/webp',
+      'Content-Disposition': 'inline',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+export async function saveImageCopy(workspace: Workspace, edit: ImageEdit) {
+  const source = await getDocument(workspace, edit.id);
+  const body = await renderImage(source, edit);
+  if (body.length > getMaxUploadMb() * 1024 * 1024) {
+    throw new AppError('File too large', 413, 'FILE_TOO_LARGE');
+  }
+  return store(
+    {
+      kind: 'DOCUMENT',
+      name: `${path.parse(source.name).name.slice(0, 190)}-edit.webp`,
+      folder: source.folder,
+      mimeType: 'image/webp',
+      ...workspaceOwner(workspace),
+    },
+    body,
+  );
 }
 
 async function deleteAvatars(userId: string, exceptId?: string) {

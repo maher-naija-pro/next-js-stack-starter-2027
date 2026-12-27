@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { PageHeader } from '@/components/page-header';
 import { AccountPanel } from '@/components/settings/account-panel';
 import { ApiKeysPanel } from '@/components/settings/api-keys-panel';
+import { NotificationSettings } from '@/components/settings/notification-settings';
 import { PasskeysCard } from '@/components/settings/passkeys-card';
 import { PasswordCard } from '@/components/settings/password-card';
 import { ProfilePanel } from '@/components/settings/profile-panel';
@@ -48,12 +49,16 @@ export default async function SettingsPage() {
         <div className="overflow-x-auto">
           <TabsList>
             <TabsTrigger value="profile">{t.tabProfile}</TabsTrigger>
+            <TabsTrigger value="notifications">{messages.notifications.title}</TabsTrigger>
             <TabsTrigger value="security">{t.tabSecurity}</TabsTrigger>
             <TabsTrigger value="sessions">{t.tabSessions}</TabsTrigger>
             <TabsTrigger value="api-keys">{t.tabApiKeys}</TabsTrigger>
             <TabsTrigger value="account">{t.tabAccount}</TabsTrigger>
           </TabsList>
         </div>
+        <TabsContent value="notifications">
+          <NotificationSettings userId={userId} />
+        </TabsContent>
         <TabsContent value="profile">
           <ProfilePanel
             user={{

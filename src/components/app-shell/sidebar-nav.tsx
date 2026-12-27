@@ -1,14 +1,26 @@
 'use client';
 
-import { Building2, CreditCard, FileText, LayoutDashboard, Settings, Shield } from 'lucide-react';
+import {
+  Building2,
+  CreditCard,
+  FileText,
+  History,
+  LayoutDashboard,
+  LifeBuoy,
+  Settings,
+  Shield,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { isRouteEnabled } from '@/config/modules';
 import { useI18n } from '@/i18n/client';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   { href: '/dashboard', label: 'dashboard', icon: LayoutDashboard },
+  { href: '/history', label: 'history', icon: History },
+  { href: '/support', label: 'support', icon: LifeBuoy },
   { href: '/files', label: 'files', icon: FileText },
   { href: '/organization', label: 'organization', icon: Building2 },
   { href: '/billing', label: 'billing', icon: CreditCard },
@@ -22,7 +34,9 @@ export function SidebarNav({ isAdmin, onNavigate }: { isAdmin: boolean; onNaviga
 
   return (
     <nav className="flex flex-col gap-1" aria-label={messages.common.navigation}>
-      {NAV_ITEMS.filter((item) => isAdmin || !('adminOnly' in item)).map((item) => {
+      {NAV_ITEMS.filter(
+        (item) => isRouteEnabled(item.href) && (isAdmin || !('adminOnly' in item)),
+      ).map((item) => {
         const Icon = item.icon;
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (

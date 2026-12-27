@@ -1,3 +1,4 @@
+import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 
@@ -16,26 +17,39 @@ export async function cleanupExpiredData() {
   const now = new Date();
   const before = (days: number) => new Date(now.getTime() - days * DAY_MS);
 
-  const [sessions, verifications, challenges, auditLogs, pageViews, notifications, errors, events] =
-    await prisma.$transaction([
-      prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
-      prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
-      prisma.usedChallenge.deleteMany({ where: { expiresAt: { lt: now } } }),
-      prisma.auditLog.deleteMany({ where: { createdAt: { lt: before(RETENTION_DAYS.auditLog) } } }),
-      prisma.pageView.deleteMany({ where: { createdAt: { lt: before(RETENTION_DAYS.pageView) } } }),
-      prisma.notification.deleteMany({
-        where: { readAt: { lt: before(RETENTION_DAYS.readNotification) } },
-      }),
-      prisma.errorLog.deleteMany({
-        where: { resolvedAt: { lt: before(RETENTION_DAYS.resolvedError) } },
-      }),
-      prisma.stripeEvent.deleteMany({
-        where: { processedAt: { lt: before(RETENTION_DAYS.stripeEvent) } },
-      }),
-    ]);
+  const [
+    sessions,
+    verifications,
+    challenges,
+    auditLogs,
+    pageViews,
+    notifications,
+    errors,
+    events,
+    trash,
+  ] = await prisma.$transaction([
+    prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.usedChallenge.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.auditLog.deleteMany({ where: { createdAt: { lt: before(RETENTION_DAYS.auditLog) } } }),
+    prisma.pageView.deleteMany({ where: { createdAt: { lt: before(RETENTION_DAYS.pageView) } } }),
+    prisma.notification.deleteMany({
+      where: { readAt: { lt: before(RETENTION_DAYS.readNotification) } },
+    }),
+    prisma.errorLog.deleteMany({
+      where: { resolvedAt: { lt: before(RETENTION_DAYS.resolvedError) } },
+    }),
+    prisma.stripeEvent.deleteMany({
+      where: { processedAt: { lt: before(RETENTION_DAYS.stripeEvent) } },
+    }),
+    prisma.item.deleteMany({
+      where: { deletedAt: { lt: before(env.TRASH_RETENTION_DAYS ?? 30) } },
+    }),
+  ]);
 
   logger.info(
     {
+      trash: trash.count,
       sessions: sessions.count,
       verifications: verifications.count,
       challenges: challenges.count,

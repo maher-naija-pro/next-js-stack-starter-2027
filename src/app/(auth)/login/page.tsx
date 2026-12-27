@@ -21,7 +21,9 @@ export default async function LoginPage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{messages.auth.loginTitle}</CardTitle>
+        <CardTitle>
+          <h1>{messages.auth.loginTitle}</h1>
+        </CardTitle>
         <CardDescription>{messages.auth.loginSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>

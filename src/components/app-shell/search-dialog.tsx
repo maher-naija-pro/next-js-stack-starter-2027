@@ -1,14 +1,16 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
 import { useDeferredValue, useEffect, useState } from 'react';
-
+import { NAV_ITEMS } from '@/components/app-shell/sidebar-nav';
 import { ItemStatusBadge } from '@/components/dashboard/item-status-badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { isRouteEnabled } from '@/config/modules';
 import { format } from '@/i18n';
 import { useI18n } from '@/i18n/client';
 import type { ItemStatus } from '@/lib/item-status';
@@ -17,9 +19,20 @@ type SearchResponse = {
   results: Array<{ id: string; title: string; description: string | null; status: ItemStatus }>;
 };
 
-export function SearchDialog() {
+export function SearchDialog({ isAdmin, scope }: { isAdmin: boolean; scope: string }) {
   const router = useRouter();
-  const { messages } = useI18n();
+  const { messages, locale } = useI18n();
+  const { setTheme, resolvedTheme } = useTheme();
+  const [recent, setRecent] = useState<string[]>([]);
+  const storageKey = `commands:${scope}`;
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? '[]');
+      if (Array.isArray(saved)) setRecent(saved.filter((s) => typeof s === 'string').slice(0, 5));
+    } catch {
+      setRecent([]);
+    }
+  }, [storageKey]);
   const t = messages.search;
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -37,9 +50,8 @@ export function SearchDialog() {
   }, []);
 
   const { data, isFetching } = useQuery({
-    queryKey: ['search', query],
+    queryKey: ['search', scope, query],
     enabled: open && query.length >= 2,
-    placeholderData: keepPreviousData,
     // The query function receives a signal: a new keystroke cancels the previous request.
     queryFn: async ({ signal }): Promise<SearchResponse> => {
       const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal });
@@ -48,10 +60,40 @@ export function SearchDialog() {
     },
   });
 
-  const handleSelect = (title: string) => {
+  const go = (href: string) => {
     setOpen(false);
-    router.push(`/dashboard?q=${encodeURIComponent(title)}`);
+    setInput('');
+    router.push(href);
   };
+  const handleSelect = (title: string) => {
+    const next = [title, ...recent.filter((value) => value !== title)].slice(0, 5);
+    setRecent(next);
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      /* Storage is optional. */
+    }
+    go(`/dashboard?q=${encodeURIComponent(title)}`);
+  };
+  const commands = [
+    ...NAV_ITEMS.filter(
+      (item) => isRouteEnabled(item.href) && (isAdmin || !('adminOnly' in item)),
+    ).map((item) => ({ name: messages.common[item.label], run: () => go(item.href) })),
+    {
+      name: locale === 'fr' ? 'Changer de thème' : 'Toggle theme',
+      run: () => {
+        setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+        setOpen(false);
+      },
+    },
+    {
+      name: locale === 'fr' ? 'Actualiser' : 'Refresh',
+      run: () => {
+        router.refresh();
+        setOpen(false);
+      },
+    },
+  ].filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -62,7 +104,33 @@ export function SearchDialog() {
           <kbd className="hidden font-mono text-[10px] lg:inline">⌘K</kbd>
         </Button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined} className="top-[20%] translate-y-0">
+      <DialogContent
+        aria-describedby={undefined}
+        className="top-[10%] max-h-[80vh] overflow-auto translate-y-0"
+        onKeyDown={(e) => {
+          if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+          const options = Array.from(
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-command]'),
+          );
+          if (!options.length) return;
+          if (e.key === 'Enter') {
+            if (e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              options[0].click();
+            }
+            return;
+          }
+          e.preventDefault();
+          const index = e.target instanceof HTMLButtonElement ? options.indexOf(e.target) : -1;
+          options[
+            index < 0
+              ? e.key === 'ArrowUp'
+                ? options.length - 1
+                : 0
+              : (index + (e.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length
+          ].focus();
+        }}
+      >
         <DialogTitle>{t.title}</DialogTitle>
         <Input
           type="search"
@@ -72,9 +140,38 @@ export function SearchDialog() {
           aria-label={t.title}
         />
         <div className="min-h-24" aria-live="polite">
+          {commands.map((c) => (
+            <button
+              data-command
+              key={c.name}
+              type="button"
+              className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-muted"
+              onClick={c.run}
+            >
+              {c.name}
+            </button>
+          ))}
+          {!query && recent.length > 0 && (
+            <div className="my-2 border-t pt-2">
+              <p className="px-2 text-xs text-muted-foreground">
+                {locale === 'fr' ? 'Éléments récents' : 'Recent items'}
+              </p>
+              {recent.map((title) => (
+                <button
+                  data-command
+                  type="button"
+                  key={title}
+                  className="block w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-muted"
+                  onClick={() => handleSelect(title)}
+                >
+                  {title}
+                </button>
+              ))}
+            </div>
+          )}
           {query.length < 2 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">{t.hint}</p>
-          ) : data && data.results.length === 0 && !isFetching ? (
+          ) : !commands.length && data && data.results.length === 0 && !isFetching ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               {format(t.empty, { query })}
             </p>
@@ -83,6 +180,7 @@ export function SearchDialog() {
               {data?.results.map((result) => (
                 <li key={result.id}>
                   <button
+                    data-command
                     type="button"
                     onClick={() => handleSelect(result.title)}
                     className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"

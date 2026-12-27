@@ -4,7 +4,9 @@ import { deliverEmail } from '@/lib/email';
 import { embedItem } from '@/lib/embeddings';
 import { captureError } from '@/lib/error-log';
 import { logger } from '@/lib/logger';
+import { deliverDigests } from '@/lib/notification-digest';
 import { getBoss, type JobName, type JobPayloads } from '@/lib/queue';
+import { jobContext } from '@/lib/request-id';
 
 type JobHandlers = {
   [TName in JobName]: (data: JobPayloads[TName], jobId: string) => Promise<void>;
@@ -15,19 +17,23 @@ const handlers: JobHandlers = {
   'stripe.sync': ({ eventId }) => syncStripeEvent(eventId),
   'item.embed': ({ itemId }) => embedItem(itemId),
   'maintenance.cleanup': cleanupExpiredData,
+  'notification.digest': deliverDigests,
 };
 
 async function register<TName extends JobName>(name: TName, handler: JobHandlers[TName]) {
   const boss = await getBoss();
   await boss.work<JobPayloads[TName]>(name, async (jobs) => {
     for (const job of jobs) {
-      try {
-        await handler(job.data, job.id);
-      } catch (error) {
-        await captureError(error, { source: 'job', path: name });
-        // Rethrow so pg-boss marks the attempt as failed and retries with backoff.
-        throw error;
-      }
+      const { requestId, ...payload } = job.data as JobPayloads[TName] & { requestId?: string };
+      await jobContext.run(requestId ?? job.id, async () => {
+        try {
+          await handler(payload as JobPayloads[TName], job.id);
+        } catch (error) {
+          await captureError(error, { source: 'job', path: name });
+          // Rethrow so pg-boss marks the attempt as failed and retries with backoff.
+          throw error;
+        }
+      });
     }
   });
 }
@@ -39,6 +45,7 @@ export async function startWorkers() {
     await register(name, handlers[name]);
   }
   await boss.schedule('maintenance.cleanup', '30 3 * * *', {});
+  await boss.schedule('notification.digest', '5 * * * *', {});
 
   process.once('SIGTERM', () => {
     void boss.stop({ graceful: true, timeout: 5000 });

@@ -1,3 +1,4 @@
+import { modules } from '@/config/modules';
 import type { AuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
@@ -13,17 +14,18 @@ export type Workspace =
       organizationId: string;
       organizationName: string;
       role: string;
+      permissions?: string[];
     };
 
 export async function getWorkspace(session: AuthSession): Promise<Workspace> {
   const userId = session.user.id;
   const organizationId = session.session.activeOrganizationId;
-  if (organizationId) {
+  if (modules.organization && organizationId) {
     // Membership is checked on every request: the session keeps its active organization after
     // the user has been removed from it.
     const member = await prisma.member.findFirst({
       where: { organizationId, userId },
-      select: { role: true, organization: { select: { name: true } } },
+      select: { role: true, accessRole: true, organization: { select: { name: true } } },
     });
     if (member) {
       return {
@@ -32,6 +34,11 @@ export async function getWorkspace(session: AuthSession): Promise<Workspace> {
         organizationId,
         organizationName: member.organization.name,
         role: member.role,
+        permissions: member.accessRole
+          ? member.accessRole.organizationId === organizationId
+            ? member.accessRole.permissions
+            : []
+          : undefined,
       };
     }
   }

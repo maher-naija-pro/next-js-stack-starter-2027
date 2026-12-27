@@ -4,6 +4,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import { isSemanticSearchEnabled } from '@/lib/embeddings';
 import { ITEM_STATUSES, type ItemStatus } from '@/lib/item-status';
 import { logger } from '@/lib/logger';
+import { requirePermission } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
 import { enqueue } from '@/lib/queue';
 import { type Workspace, workspaceOwner, workspaceWhere } from '@/lib/workspace';
@@ -37,6 +38,7 @@ export function itemWhere(
 ): Prisma.ItemWhereInput {
   return {
     ...workspaceWhere(workspace),
+    deletedAt: null,
     ...(status ? { status } : {}),
     ...(q
       ? {
@@ -51,6 +53,7 @@ export function itemWhere(
 
 export async function listItems(workspace: Workspace, params: ItemListParams = {}) {
   const { sort = 'createdAt', order = 'desc', page = 1, perPage = 10 } = params;
+  requirePermission(workspace, 'items:read');
   const where = itemWhere(workspace, params);
   const [items, total] = await prisma.$transaction([
     prisma.item.findMany({
@@ -68,7 +71,7 @@ export async function listItems(workspace: Workspace, params: ItemListParams = {
 export async function getItemStats(workspace: Workspace) {
   const groups = await prisma.item.groupBy({
     by: ['status'],
-    where: workspaceWhere(workspace),
+    where: itemWhere(workspace),
     _count: true,
   });
   const count = (status: ItemStatus) =>
@@ -90,7 +93,7 @@ export async function getItemActivity(workspace: Workspace, days = 14) {
       interval '1 day'
     ) AS day
     LEFT JOIN "item"
-      ON "item"."createdAt" >= day AND "item"."createdAt" < day + interval '1 day'
+      ON "item"."deletedAt" IS NULL AND "item"."createdAt" >= day AND "item"."createdAt" < day + interval '1 day'
       AND "item"."organizationId" IS NOT DISTINCT FROM ${scope.organizationId}
       AND (${scope.userId}::text IS NULL OR "item"."userId" = ${scope.userId})
     GROUP BY day
@@ -108,6 +111,7 @@ async function scheduleEmbedding(itemIds: string[]) {
 }
 
 export async function createItem(workspace: Workspace, input: ItemInput) {
+  requirePermission(workspace, 'items:create');
   const item = await prisma.item.create({
     data: {
       title: input.title,
@@ -121,6 +125,7 @@ export async function createItem(workspace: Workspace, input: ItemInput) {
 }
 
 export async function createItems(workspace: Workspace, inputs: ItemInput[]) {
+  requirePermission(workspace, 'items:create');
   const items = await prisma.item.createManyAndReturn({
     data: inputs.map((input) => ({
       title: input.title,
@@ -136,8 +141,9 @@ export async function createItems(workspace: Workspace, inputs: ItemInput[]) {
 
 /** Returns null when the item does not exist in this workspace. */
 export async function updateItem(workspace: Workspace, id: string, input: Partial<ItemInput>) {
+  requirePermission(workspace, 'items:update');
   const [item] = await prisma.item.updateManyAndReturn({
-    where: { id, ...workspaceWhere(workspace) },
+    where: { id, ...itemWhere(workspace) },
     data: input,
   });
   if (!item) return null;
@@ -148,6 +154,10 @@ export async function updateItem(workspace: Workspace, id: string, input: Partia
 }
 
 export async function deleteItem(workspace: Workspace, id: string): Promise<boolean> {
-  const { count } = await prisma.item.deleteMany({ where: { id, ...workspaceWhere(workspace) } });
+  requirePermission(workspace, 'items:delete');
+  const { count } = await prisma.item.updateMany({
+    data: { deletedAt: new Date() },
+    where: { id, ...itemWhere(workspace) },
+  });
   return count > 0;
 }

@@ -1,16 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
+import { modules } from '@/config/modules';
 import { formatDate } from '@/i18n';
 import { getServerMessages } from '@/i18n/server';
+import { socialMetadata } from '@/lib/social-metadata';
 import { getBlogPosts } from '@/lib/source';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { messages } = await getServerMessages();
-  return { title: messages.nav.blog };
+  if (!modules.blog) notFound();
+  const { locale, messages } = await getServerMessages();
+  const title = messages.nav.blog;
+  return { title, ...socialMetadata({ path: '/blog', title, locale }) };
 }
 
 export default async function BlogPage() {
+  if (!modules.blog) notFound();
   const { locale, messages } = await getServerMessages();
 
   return (

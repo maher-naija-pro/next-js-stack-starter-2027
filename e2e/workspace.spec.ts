@@ -97,7 +97,7 @@ test('organization: invite, notify in real time, share items, teams, remove', as
   await expect(guestPage.getByTestId('unread-count')).toHaveText('1');
   await guestPage.goto(await getEmailLink(guest.email, /accept-invitation/));
   await guestPage.getByRole('button', { name: 'Accept invitation' }).click();
-  await expect(guestPage.getByTestId('workspace-switcher')).toContainText(name);
+  await expect(guestPage.getByRole('button', { name: 'Switch workspace' })).toContainText(name);
   await expect(page.getByTestId('unread-count')).toHaveText('1');
 
   await page.goto('/dashboard');
@@ -106,7 +106,7 @@ test('organization: invite, notify in real time, share items, teams, remove', as
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByTestId('table-total')).toHaveText('1 results');
   await guestPage.goto('/dashboard');
-  await expect(guestPage.getByText('Shared with the team')).toBeVisible();
+  await expect(guestPage.getByRole('row', { name: /Shared with the team/ })).toBeVisible();
 
   // A plain member cannot manage the organization.
   await guestPage.goto('/organization');
@@ -119,7 +119,7 @@ test('organization: invite, notify in real time, share items, teams, remove', as
   expect(forbidden.status()).toBe(403);
 
   await page.goto('/organization');
-  await page.getByLabel('Team name').fill('Design');
+  await page.getByRole('textbox', { name: 'Team name' }).fill('Design');
   await page.getByRole('button', { name: 'Create team' }).click();
   await page
     .getByRole('combobox', { name: 'Add a member to Design' })
@@ -139,8 +139,10 @@ test('organization: invite, notify in real time, share items, teams, remove', as
   await page.getByRole('button', { name: `Remove ${guest.name}`, exact: true }).click();
   await expect(page.getByText('Member removed')).toBeVisible();
   await guestPage.goto('/dashboard');
-  await expect(guestPage.getByTestId('workspace-switcher')).toContainText('Personal');
-  await expect(guestPage.getByText('Shared with the team')).toBeHidden();
+  await expect(guestPage.getByRole('button', { name: 'Switch workspace' })).toContainText(
+    'Personal',
+  );
+  await expect(guestPage.getByRole('row', { name: /Shared with the team/ })).toBeHidden();
   await guestPage.close();
 });
 

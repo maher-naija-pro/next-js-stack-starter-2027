@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { modules } from '@/config/modules';
 import { format, formatDate, translateError } from '@/i18n';
 import { useI18n } from '@/i18n/client';
 import { authClient } from '@/lib/auth-client';
@@ -76,14 +77,16 @@ export function ApiKeysPanel({ apiKeys }: { apiKeys: ApiKeyEntry[] }) {
       <CardHeader>
         <CardTitle>{t.title}</CardTitle>
         <CardDescription>{t.description}</CardDescription>
-        <CardAction>
-          <Button asChild size="sm" variant="ghost">
-            <a href="/api-docs" target="_blank" rel="noreferrer">
-              <BookOpen />
-              {t.docs}
-            </a>
-          </Button>
-        </CardAction>
+        {modules.apiDocs && (
+          <CardAction>
+            <Button asChild size="sm" variant="ghost">
+              <a href="/api-docs" target="_blank" rel="noreferrer">
+                <BookOpen />
+                {t.docs}
+              </a>
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3">

@@ -4,31 +4,46 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { getMDXComponents } from '@/components/mdx';
+import { modules } from '@/config/modules';
 import { formatDate } from '@/i18n';
-import { getServerMessages } from '@/i18n/server';
+import { getServerLocale, getServerMessages } from '@/i18n/server';
+import { socialMetadata } from '@/lib/social-metadata';
 import { blogSource, getBlogPosts } from '@/lib/source';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
+  if (!modules.blog) return [];
   return getBlogPosts().map((post) => ({ slug: post.slugs[0] as string }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const post = blogSource.getPage([(await params).slug]);
+function getPost(slug: string) {
+  if (!modules.blog) notFound();
+  const post = blogSource.getPage([slug]);
   if (!post) notFound();
+  return post;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getPost(slug);
   const { title, description, date, author } = post.data;
   return {
     title,
     description,
     authors: [{ name: author }],
-    openGraph: { type: 'article', title, description, publishedTime: date.toISOString() },
+    ...socialMetadata({
+      path: `/blog/${slug}`,
+      title,
+      description,
+      published: date,
+      locale: await getServerLocale(),
+    }),
   };
 }
 
 export default async function BlogPostPage({ params }: Props) {
-  const post = blogSource.getPage([(await params).slug]);
-  if (!post) notFound();
+  const post = getPost((await params).slug);
   const { locale, messages } = await getServerMessages();
   const MDX = post.data.body;
 

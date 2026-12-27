@@ -5,6 +5,7 @@ import { toItemsCsv } from '@/lib/item-csv';
 import { renderItemReport } from '@/lib/item-report';
 import { ITEM_STATUSES } from '@/lib/item-status';
 import { ITEM_SORTS, listItems } from '@/lib/items';
+import { requirePermission } from '@/lib/permissions';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { loadTableParams } from '@/lib/table-params';
 import { getWorkspace } from '@/lib/workspace';
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
     const searchParams = new URL(request.url).searchParams;
     const type = searchParams.get('format') === 'pdf' ? 'pdf' : 'csv';
     const workspace = await getWorkspace(session);
+    requirePermission(workspace, 'items:export');
     const { q, filter, sort, order } = await loadTableParams(searchParams, {
       sorts: ITEM_SORTS,
       filters: ITEM_STATUSES,

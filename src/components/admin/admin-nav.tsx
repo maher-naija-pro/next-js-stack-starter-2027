@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { isRouteEnabled } from '@/config/modules';
 import { useI18n } from '@/i18n/client';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +12,8 @@ const LINKS = [
   { href: '/admin/analytics', label: 'navAnalytics' },
   { href: '/admin/audit', label: 'navAudit' },
   { href: '/admin/errors', label: 'navErrors' },
+  { href: '/admin/support', label: 'navSupport' },
+  { href: '/admin/operations', label: 'navOperations' },
   { href: '/admin/flags', label: 'navFlags' },
 ] as const;
 
@@ -23,7 +26,7 @@ export function AdminNav() {
       aria-label={messages.admin.title}
       className="flex gap-1 overflow-x-auto border-b border-border"
     >
-      {LINKS.map(({ href, label }) => {
+      {LINKS.filter((link) => isRouteEnabled(link.href)).map(({ href, label }) => {
         const active = pathname === href;
         return (
           <Link

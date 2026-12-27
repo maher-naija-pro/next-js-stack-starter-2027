@@ -39,7 +39,7 @@ export function LocaleSwitcher() {
           variant="ghost"
           size="sm"
           disabled={isPending}
-          aria-label={messages.common.changeLanguage}
+          aria-label={`${messages.common.changeLanguage} · ${currentLocale.toUpperCase()}`}
           className="gap-1.5 text-xs uppercase"
         >
           <Languages className="size-3.5" />

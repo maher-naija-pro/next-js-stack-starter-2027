@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
+import { requestId } from '@/lib/request-id';
 
 export type ErrorContext = {
   /** Where it happened: render, route, action, proxy, job, client. */
@@ -23,7 +24,7 @@ export function getErrorFingerprint(source: string, name: string, message: strin
 
 /** Logs an error and records it in Postgres for /admin/errors. Never throws. */
 export async function captureError(error: unknown, context: ErrorContext): Promise<void> {
-  logger.error({ err: error, ...context }, 'Captured error');
+  logger.error({ err: error, ...context, requestId: await requestId() }, 'Captured error');
 
   const name = error instanceof Error ? error.name : 'Error';
   const message = (error instanceof Error ? error.message : String(error)).slice(0, 2000);

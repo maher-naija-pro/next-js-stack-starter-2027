@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { getVisitorHash, isBot } from '@/lib/analytics';
 import { handleApiError } from '@/lib/api-error';
+import { readConsent } from '@/lib/consent';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
@@ -21,8 +23,16 @@ export async function POST(request: Request) {
   try {
     const userAgent = request.headers.get('user-agent');
     const optedOut = request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1';
+    if (
+      !modules.analytics ||
+      optedOut ||
+      !readConsent(request.headers.get('cookie'))?.analytics ||
+      isBot(userAgent)
+    ) {
+      return new Response(null, { status: 204 });
+    }
     const ip = getClientIp(request);
-    if (optedOut || isBot(userAgent) || !(await checkRateLimit(`track:${ip}`)).allowed) {
+    if (!(await checkRateLimit(`track:${ip}`)).allowed) {
       return new Response(null, { status: 204 });
     }
 

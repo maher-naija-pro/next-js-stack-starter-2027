@@ -1,9 +1,12 @@
 import { ArrowRight, Layers, Star } from 'lucide-react';
 import Link from 'next/link';
 
+import { CookiePreferences } from '@/components/cookie-consent';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
+import { legalCopy, legalSlugs } from '@/config/legal';
+import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { getMarketingMessages } from '@/i18n/messages/marketing';
 import { getServerMessages } from '@/i18n/server';
@@ -42,12 +45,16 @@ export default async function MarketingLayout({ children }: { children: React.Re
             <a className="transition-colors hover:text-foreground" href="/#live">
               {messages.nav.live}
             </a>
-            <Link className="transition-colors hover:text-foreground" href="/docs">
-              {messages.nav.docs}
-            </Link>
-            <Link className="transition-colors hover:text-foreground" href="/blog">
-              {messages.nav.blog}
-            </Link>
+            {modules.docs && (
+              <Link className="transition-colors hover:text-foreground" href="/docs">
+                {messages.nav.docs}
+              </Link>
+            )}
+            {modules.blog && (
+              <Link className="transition-colors hover:text-foreground" href="/blog">
+                {messages.nav.blog}
+              </Link>
+            )}
           </nav>
 
           <div className="flex items-center gap-1.5">
@@ -85,6 +92,17 @@ export default async function MarketingLayout({ children }: { children: React.Re
           </div>
           <p>{getMarketingMessages(locale).tagline}</p>
         </div>
+        <nav
+          aria-label={legalCopy[locale].navigation}
+          className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-5 gap-y-3 px-6 pb-8 text-sm text-muted-foreground sm:justify-start"
+        >
+          {legalSlugs.map((slug) => (
+            <Link key={slug} href={`/${slug}`} className="hover:text-foreground">
+              {legalCopy[locale][slug].title}
+            </Link>
+          ))}
+          <CookiePreferences />
+        </nav>
       </footer>
     </div>
   );

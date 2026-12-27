@@ -39,8 +39,10 @@ const column = createDataColumns<DashboardItem>();
 
 export function ItemsManager({
   items,
+  access,
   ...table
 }: {
+  access: { create: boolean; update: boolean; remove: boolean; export: boolean };
   items: DashboardItem[];
   total: number;
   sort: string;
@@ -100,30 +102,34 @@ export function ItemsManager({
         header: () => <span className="sr-only">{messages.table.actions}</span>,
         cell: ({ row: { original: item } }) => (
           <div className="flex justify-end gap-1">
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              disabled={isPending}
-              onClick={() => advance(item)}
-              aria-label={`${t.advance} : ${item.title}`}
-              title={t.advance}
-            >
-              <ArrowRightCircle />
-            </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              disabled={isPending}
-              onClick={() => remove(item)}
-              aria-label={format(t.deleteItem, { title: item.title })}
-            >
-              <Trash2 className="text-muted-foreground hover:text-destructive" />
-            </Button>
+            {access.update && (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                disabled={isPending}
+                onClick={() => advance(item)}
+                aria-label={`${t.advance} : ${item.title}`}
+                title={t.advance}
+              >
+                <ArrowRightCircle />
+              </Button>
+            )}
+            {access.remove && (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                disabled={isPending}
+                onClick={() => remove(item)}
+                aria-label={format(t.deleteItem, { title: item.title })}
+              >
+                <Trash2 className="text-muted-foreground hover:text-destructive" />
+              </Button>
+            )}
           </div>
         ),
       }),
     ]);
-  }, [t, messages, locale, isPending]);
+  }, [t, messages, locale, isPending, access]);
 
   const exportUrl = (type: 'csv' | 'pdf') => {
     const params = new URLSearchParams(searchParams);
@@ -151,28 +157,30 @@ export function ItemsManager({
           }}
           toolbar={
             <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline">
-                    <Download />
-                    {t.export}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
-                    <a href={exportUrl('csv')} download>
-                      {t.exportCsv}
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a href={exportUrl('pdf')} download>
-                      {t.exportPdf}
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <ImportItemsDialog />
-              <CreateItemDialog />
+              {access.export && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline">
+                      <Download />
+                      {t.export}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild>
+                      <a href={exportUrl('csv')} download>
+                        {t.exportCsv}
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <a href={exportUrl('pdf')} download>
+                        {t.exportPdf}
+                      </a>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              {access.create && <ImportItemsDialog />}
+              {access.create && <CreateItemDialog />}
             </>
           }
         />

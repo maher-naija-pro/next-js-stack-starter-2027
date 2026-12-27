@@ -1,8 +1,12 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
+import { isRouteEnabled } from '@/config/modules';
+import { maintenanceResponse } from '@/lib/maintenance';
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
+  '/history',
+  '/support',
   '/files',
   '/organization',
   '/billing',
@@ -17,7 +21,19 @@ const AUTH_ROUTES = ['/login', '/register'];
  * Performs fast optimistic cookie checks for redirects; actual authorization
  * is always enforced server-side via `requireAuth()` / `requireRole()`.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  const requestId = crypto.randomUUID();
+  const headers = new Headers(request.headers);
+  headers.set('x-request-id', requestId);
+  const pathname = request.nextUrl.pathname;
+  const response = !isRouteEnabled(pathname)
+    ? new NextResponse(null, { status: 404 })
+    : ((await maintenanceResponse(request)) ?? checkSession(request, headers));
+  response.headers.set('x-request-id', requestId);
+  return response;
+}
+
+function checkSession(request: NextRequest, headers: Headers) {
   const { pathname, search } = request.nextUrl;
   const hasSessionCookie = Boolean(getSessionCookie(request));
 
@@ -38,19 +54,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {
-  matcher: [
-    '/dashboard/:path*',
-    '/files/:path*',
-    '/organization/:path*',
-    '/billing/:path*',
-    '/settings/:path*',
-    '/admin/:path*',
-    '/accept-invitation/:path*',
-    '/login',
-    '/register',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|push-sw.js).*)'],
 };

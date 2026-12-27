@@ -74,6 +74,9 @@ pnpm test           # Vitest unit tests
 pnpm test:e2e        # Playwright e2e tests (starts its own dev server)
 pnpm build           # production build (Next.js standalone output)
 pnpm db:studio        # Prisma Studio
+pnpm test:a11y        # axe-core accessibility checks
+pnpm init:project     # create a new project from a preset (see docs/modules.md)
+pnpm generate crud product   # Prisma model, API, page, forms and tests; then run pnpm db:migrate
 ```
 
 To run the whole thing in Docker (app + Postgres):
@@ -94,7 +97,9 @@ export BETTER_AUTH_URL=https://your-real-domain.com
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-The app exposes `/api/health` (checked by the Dockerfile's `HEALTHCHECK` and useful for a load balancer/orchestrator) — it pings the DB, not just process liveness.
+The app exposes `/api/health` (checked by the Dockerfile's `HEALTHCHECK` and useful for a load balancer/orchestrator) — it pings the DB, not just process liveness. For Kubernetes-style probes, use `/api/health/live`, `/api/health/ready` and `/api/health/startup`. Administrators can check external services and enable maintenance mode at `/admin/operations`.
+
+Before publishing, replace the bracketed placeholders in `src/config/legal.ts` and have the texts reviewed.
 
 ## Adding optional components
 

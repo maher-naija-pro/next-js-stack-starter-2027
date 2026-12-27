@@ -7,6 +7,7 @@ import { format, getMessages, type Locale } from '@/i18n';
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { enqueue, type JobPayloads } from '@/lib/queue';
+import { requestId } from '@/lib/request-id';
 
 export type SendEmailInput = {
   to: string;
@@ -46,6 +47,7 @@ export async function deliverEmail(
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
       'Idempotency-Key': idempotencyKey,
+      'X-Request-Id': await requestId(),
     },
     body: JSON.stringify({ from: env.EMAIL_FROM, ...email }),
     signal: AbortSignal.timeout(15_000),

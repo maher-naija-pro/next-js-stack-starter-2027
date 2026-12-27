@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 
+import { modules } from '@/config/modules';
 import { siteConfig } from '@/config/site';
 import { docsSource, getBlogPosts } from '@/lib/source';
 
@@ -24,9 +25,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.5,
     },
-    ...docsSource.getPages().map((page) => ({ url: `${siteConfig.url}${page.url}` })),
-    { url: `${siteConfig.url}/blog` },
-    ...getBlogPosts().map((post) => ({
+    ...['terms', 'privacy', 'cookies', 'legal'].map((path) => ({
+      url: `${siteConfig.url}/${path}`,
+    })),
+    ...(modules.docs ? docsSource.getPages() : []).map((page) => ({
+      url: `${siteConfig.url}${page.url}`,
+    })),
+    ...(modules.blog ? [{ url: `${siteConfig.url}/blog` }] : []),
+    ...(modules.blog ? getBlogPosts() : []).map((post) => ({
       url: `${siteConfig.url}${post.url}`,
       lastModified: post.data.date,
     })),

@@ -1,5 +1,6 @@
 import { env } from '@/lib/env';
 import { prisma } from '@/lib/prisma';
+import { requestId } from '@/lib/request-id';
 
 export function isSemanticSearchEnabled(): boolean {
   return Boolean(env.EMBEDDINGS_API_KEY);
@@ -12,6 +13,7 @@ export async function createEmbedding(input: string, signal?: AbortSignal): Prom
     headers: {
       Authorization: `Bearer ${env.EMBEDDINGS_API_KEY}`,
       'Content-Type': 'application/json',
+      'X-Request-Id': await requestId(),
     },
     body: JSON.stringify({ model: env.EMBEDDINGS_MODEL, input }),
     signal: signal ?? AbortSignal.timeout(15_000),
@@ -27,7 +29,7 @@ export async function createEmbedding(input: string, signal?: AbortSignal): Prom
 
 export async function embedItem(itemId: string): Promise<void> {
   if (!isSemanticSearchEnabled()) return;
-  const item = await prisma.item.findUnique({ where: { id: itemId } });
+  const item = await prisma.item.findUnique({ where: { id: itemId, deletedAt: null } });
   if (!item) return;
 
   const embedding = await createEmbedding(
@@ -36,5 +38,5 @@ export async function embedItem(itemId: string): Promise<void> {
   await prisma.$executeRaw`
     UPDATE "item"
     SET "embedding" = ${embedding}::vector, "embeddingModel" = ${env.EMBEDDINGS_MODEL}
-    WHERE "id" = ${itemId}::uuid`;
+    WHERE "id" = ${itemId}::uuid AND "deletedAt" IS NULL AND "updatedAt" = ${item.updatedAt}`;
 }

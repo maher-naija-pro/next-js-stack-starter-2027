@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { AccessRoles } from '@/components/organization/access-roles';
 import { CreateOrganizationCard } from '@/components/organization/create-organization-card';
 import { DangerCard } from '@/components/organization/danger-card';
 import { InvitationsCard } from '@/components/organization/invitations-card';
@@ -77,6 +78,7 @@ export default async function OrganizationPage() {
         members={organization.members.map((member) => member.user)}
         canManage={canManage}
       />
+      {canManage && <AccessRoles organizationId={organization.id} />}
       <DangerCard
         organization={{ id: organization.id, name: organization.name }}
         canDelete={workspace.role.split(',').includes('owner')}
