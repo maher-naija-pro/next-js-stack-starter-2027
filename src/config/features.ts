@@ -24,6 +24,8 @@ const PUBLIC_ROUTES = [
   '/cookies',
   '/blog',
   '/docs',
+  '/api-docs',
+  '/api/openapi.json',
   '/api/docs-search',
   '/api/errors',
   '/api/example',

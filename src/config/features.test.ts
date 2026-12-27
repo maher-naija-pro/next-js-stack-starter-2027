@@ -44,10 +44,24 @@ describe('database and authentication switches', () => {
       const headers = { cookie: 'better-auth.session_token=old' };
       return (await proxy(new NextRequest(`https://example.org${path}`, { headers }))).status;
     };
-    for (const path of ['/', '/blog', '/docs/features/files', '/privacy', '/api/health/live']) {
+    for (const path of [
+      '/',
+      '/blog',
+      '/docs/features/files',
+      '/api-docs',
+      '/api/openapi.json',
+      '/privacy',
+      '/api/health/live',
+    ]) {
       expect(await status(path), path).toBe(200);
     }
-    for (const path of ['/login', '/dashboard', '/admin/flags', '/api/auth/get-session']) {
+    for (const path of [
+      '/login',
+      '/dashboard',
+      '/admin/flags',
+      '/api/auth/get-session',
+      '/api/v1/items',
+    ]) {
       expect(await status(path), path).toBe(404);
     }
     expect(findUnique).not.toHaveBeenCalled();
