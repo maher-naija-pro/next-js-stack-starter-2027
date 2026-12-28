@@ -1,4 +1,4 @@
-# next-js-stack-starter-2026
+# next-js-stack-starter-2027
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![CI](https://github.com/maher-naija-pro/next-js-stack-starter-2027/actions/workflows/ci.yml/badge.svg)](https://github.com/maher-naija-pro/next-js-stack-starter-2027/actions/workflows/ci.yml)
@@ -9,7 +9,7 @@
 
 <!-- TODO: replace with a <30s GIF of `Add Motion to this project` running end-to-end in Claude Code (record → convert → drop in ./docs/demo.gif) -->
 <a href="https://next-js-stack-starter-2026.vercel.app/">
-  <img src="./docs/hero.png" alt="Next.js Stack Starter 2026 — the Next.js stack that ships, not the one that gambles" />
+  <img src="./docs/hero.png" alt="Next.js Stack Starter 2027 — the Next.js stack that ships, not the one that gambles" />
 </a>
 
 ## Why this exists

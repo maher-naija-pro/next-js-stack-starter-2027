@@ -11,7 +11,7 @@ const en = {
     titleAccent: 'ships',
     titleEnd: 'not the one that gambles.',
     description:
-      'An opinionated, production-proven boilerplate for 2026. Auth with 2FA and passkeys, organizations, billing, background jobs, search, notifications and a public API — all wired up on a single Postgres.',
+      'An opinionated, production-proven boilerplate for 2027. Auth with 2FA and passkeys, organizations, billing, background jobs, search, notifications and a public API — all wired up on a single Postgres.',
     primary: 'Create an account',
     secondary: 'See it running live',
   },
@@ -161,7 +161,7 @@ const fr: MarketingMessages = {
     titleAccent: 'livre',
     titleEnd: 'pas celle qui parie.',
     description:
-      'Un boilerplate 2026 aux choix assumés, éprouvé en production. Authentification avec 2FA et passkeys, organisations, facturation, tâches de fond, recherche, notifications et API publique — le tout branché sur un seul Postgres.',
+      'Un boilerplate 2027 aux choix assumés, éprouvé en production. Authentification avec 2FA et passkeys, organisations, facturation, tâches de fond, recherche, notifications et API publique — le tout branché sur un seul Postgres.',
     primary: 'Créer un compte',
     secondary: 'Voir la démo live',
   },

@@ -1,4 +1,4 @@
-# Modern Next.js Stack — 2026 Starter
+# Modern Next.js Stack — 2027 Starter
 
 An opinionated, production-proven stack. Each pick is a current default rather than a bleeding-edge gamble.
 
