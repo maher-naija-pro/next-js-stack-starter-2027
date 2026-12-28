@@ -5,9 +5,9 @@
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![GitHub stars](https://img.shields.io/github/stars/maher-naija-pro/next-js-stack-starter-2027?style=social)](https://github.com/maher-naija-pro/next-js-stack-starter-2027)
 
-> **The Next.js starter built for AI coding agents — type "Add Stripe" in Claude Code and it's installed, wired, and verified.**
+> **The Next.js starter built for AI coding agents — auth, billing, organizations, search and background jobs already work. Need more? Type "Add Motion" in Claude Code and it's installed, wired, and verified.**
 
-<!-- TODO: replace with a <30s GIF of `Add Stripe to this project` running end-to-end in Claude Code (record → convert → drop in ./docs/demo.gif) -->
+<!-- TODO: replace with a <30s GIF of `Add Motion to this project` running end-to-end in Claude Code (record → convert → drop in ./docs/demo.gif) -->
 <a href="https://next-js-stack-starter-2026.vercel.app/">
   <img src="./docs/hero.png" alt="Next.js Stack Starter 2026 — the Next.js stack that ships, not the one that gambles" />
 </a>
@@ -20,13 +20,13 @@ Every tool was chosen against the same five filters, in priority order:
 2. **Open source & permissively licensed** — MIT / Apache-2.0 / BSD only. No BSL, SSPL, or "open-core with a paywall" traps.
 3. **Fewer extra dependencies** — reuse what's already in the stack over adding new moving parts (Postgres does jobs *and* search, not Redis/Elastic).
 4. **No external services** where avoidable — the minimal production footprint is just **the Next.js app + PostgreSQL**.
-5. **No mandatory SaaS / hosted APIs** — nothing forces a monthly bill except the two truly unavoidable ones: **Stripe** and email delivery (swappable for self-hosted SMTP).
+5. **No mandatory SaaS / hosted APIs** — the app runs without any. **Stripe** (billing), **Resend** (email delivery) and an embeddings API (semantic search) are only used once you set their keys.
 
 On top of that, this starter is built to be built *with* AI, and to ship AI features:
 
 - **Agent-friendly codebase.** Strict TypeScript, Zod schemas, and generated Prisma types give AI coding agents (like Claude Code) a tight, type-checked feedback loop. Biome lints in milliseconds and conventions stay consistent, so generated code fits the existing patterns instead of fighting them.
 - **Extensible by asking.** The `add-stack-component` Claude Code skill installs and wires optional pieces on demand, following the repo's own conventions — see [Adding optional components](#adding-optional-components).
-- **AI features are first-class.** The **Vercel AI SDK** (streaming, tool calls, structured output) and **pgvector** for embeddings + hybrid RAG search are in the Optional Additions — build chat, semantic search, and agents on the Postgres you already run. ⚠️ AI features always need a model provider: a hosted API (Anthropic/OpenAI, billed per token) or a self-hosted Ollama.
+- **Ready for AI features.** **pgvector** is included and powers hybrid search (keywords + embeddings). Add the **Vercel AI SDK** on demand for chat, tool calls, and structured output on the Postgres you already run. ⚠️ AI features always need a model provider: a hosted API (billed per token) or a self-hosted Ollama.
 
 ## Stack
 
@@ -38,46 +38,90 @@ On top of that, this starter is built to be built *with* AI, and to ship AI feat
 | Auth | Better Auth |
 | Data & state | TanStack Query, Zustand, nuqs, XState Store, Zod, React Hook Form |
 | Testing | Vitest, Playwright, MSW, Faker |
-| Tooling | Biome, Docker |
+| Tooling | Biome, Docker, Lefthook |
+| Billing & email | Stripe, React Email (delivered by Resend) |
+| Jobs & notifications | pg-boss, Server-Sent Events + Postgres `NOTIFY`, web-push |
+| Search | Postgres full-text + `pg_trgm`, pgvector |
+| Tables, charts & exports | TanStack Table, Recharts, React PDF, Papa Parse |
+| Docs & API | Fumadocs, Scalar, zod-openapi |
+| Security & operations | ALTCHA, rate-limiter-flexible, Flags SDK, T3 Env, Pino, pgBackRest |
 
-![Mandatory Core Stack — Next.js, React, TypeScript, Tailwind, shadcn/ui, PostgreSQL, Prisma, Better Auth, TanStack Query, Zustand, nuqs, XState Store, Zod, React Hook Form, Vitest, Playwright, MSW, Faker, Biome, Docker](./docs/stack.png)
+![The complete stack. Core: Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Better Auth, TanStack Query, Zustand, nuqs, XState Store, Zod, React Hook Form, Vitest, Playwright, MSW, Faker, Biome, Docker. Included features: Stripe, React Email, pg-boss, pgvector, TanStack Table, Recharts, Fumadocs, Scalar, React PDF, Papa Parse, sharp, web-push, Flags SDK, ALTCHA, rate-limiter-flexible, Pino, T3 Env, axe-core, pgBackRest, Lefthook](./docs/stack.png)
 
-Every tool was deliberately chosen, not just defaulted to — see [STACK.md](./STACK.md) for the full list and the reasoning behind each pick.
+Every tool was deliberately chosen, not just defaulted to — see [STACK.md](./STACK.md) for the reasoning behind each pick.
 
 **How it's organized:**
 
-- ✅ **Mandatory Core Stack** — installed and working right now (see `pnpm dev` below).
-- ➕ **Optional Additions** — payments, email, search, AI, charts, and 30+ more, documented in STACK.md but *not* installed. Add only what your project actually needs, on demand — see [Adding optional components](#adding-optional-components).
+- ✅ **Core stack** — the foundation of every app.
+- ✅ **Included features** — already integrated. Leave out the modules you don't need when you [create a project](#create-your-own-project).
+- ➕ **On demand** — not installed: Vercel AI SDK, Motion, dnd-kit, Turborepo, and more. See [Adding optional components](#adding-optional-components).
+
+## What's included
+
+- **Accounts** — email/password, GitHub and Google sign-in, email verification, two-factor, passkeys, sessions, data export, and account deletion
+- **Organizations** — workspaces, members, invitations, teams, and roles
+- **Billing** — Stripe subscriptions for a user or an organization
+- **Files** — uploads, image editing, version history, and trash
+- **Search** — full-text, typo-tolerant, and optional semantic search
+- **Notifications** — real-time inbox, email, and web push
+- **Support** — tickets with attachments
+- **Admin** — users, audit log, errors, analytics, feature flags, and maintenance mode
+- **Public API** — API keys, REST endpoints, and a generated OpenAPI reference
+- **Content** — home page, blog, docs, and legal pages, with the interface in English and French
+
+The guides for each feature are in [`content/docs`](./content/docs), served at `/docs`.
 
 ## Getting started
+
+You need Node.js 24+, pnpm, and Docker.
 
 ```bash
 pnpm install
 
-# Start local Postgres (18)
-docker compose up -d postgres
+cp .env.example .env    # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
 
-cp .env.example .env   # adjust if you changed the Postgres port/credentials
+# Start local Postgres 18 (the first run builds the image with pgvector and pgBackRest)
+docker compose up -d --wait postgres
 
 pnpm db:migrate         # applies prisma/migrations
-pnpm db:seed            # seeds a demo user
+pnpm db:seed            # seeds the demo accounts and data
 
 pnpm dev                # http://localhost:5002
 ```
 
+| Demo account | Password | Role |
+|---|---|---|
+| `demo@example.com` | `DemoPassword123!` | User, owner of the "Acme" organization |
+| `admin@example.com` | `AdminPassword123!` | Admin |
+
+Without `RESEND_API_KEY`, emails (verification, password reset, invitations) are printed in the server logs.
+
+### Create your own project
+
+`pnpm init:project` copies the starter to a new directory with only the modules you choose, from a preset (`saas`, `landing`, `ecommerce`, `internal`, `blog`, `docs`, `rest-api`) or a custom list:
+
+```bash
+pnpm init:project --name "Acme" --preset saas --dir ../acme
+```
+
+See [docs/modules.md](./docs/modules.md) for the presets and options.
+
 Other useful scripts:
 
 ```bash
-pnpm lint          # Biome check
-pnpm lint:fix       # Biome check --write
-pnpm test           # Vitest unit tests
-pnpm test:e2e        # Playwright e2e tests (starts its own dev server)
-pnpm build           # production build (Next.js standalone output)
-pnpm db:studio        # Prisma Studio
+pnpm lint             # Biome check
+pnpm lint:fix         # Biome check --write
+pnpm typecheck        # TypeScript
+pnpm test             # Vitest unit tests
+pnpm test:e2e         # Playwright e2e tests (starts its own dev server)
 pnpm test:a11y        # axe-core accessibility checks
-pnpm init:project     # create a new project from a preset (see docs/modules.md)
+pnpm build            # production build (Next.js standalone output)
+pnpm db:studio        # Prisma Studio
+pnpm search:reindex   # compute the missing embeddings for semantic search
+pnpm hooks:install    # install the Lefthook git hooks
+
+# Prisma model, API, page, forms, unit and E2E tests; then run pnpm db:migrate
 pnpm generate crud product name:string price:float 'notes:text?' active:boolean
-                      # Prisma model, API, page, forms, unit and E2E tests; then run pnpm db:migrate
 ```
 
 Field types for `pnpm generate crud`: `string`, `text`, `int`, `float`, `boolean`, `date`. A trailing `?` makes a field optional.
@@ -90,13 +134,15 @@ docker compose up -d
 
 ### Production deployment
 
-`docker-compose.yml` is dev-friendly by default (exposed DB port, fallback secrets). For a real deployment, layer `docker-compose.prod.yml` on top — it requires real secrets (fails loudly if unset), removes the DB's host port, adds resource limits, log rotation, and container hardening (read-only root FS, no-new-privileges):
+`docker-compose.yml` is dev-friendly by default (exposed DB port, fallback secrets). For a real deployment, layer `docker-compose.prod.yml` on top — it requires real secrets (fails loudly if unset), removes the DB's host port, adds resource limits, log rotation, container hardening (read-only root FS, no-new-privileges), and scheduled pgBackRest backups (see [Backups](./content/docs/operations/backups.mdx)):
 
 ```bash
 export POSTGRES_PASSWORD=$(openssl rand -base64 24)
 export BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 export BETTER_AUTH_URL=https://your-real-domain.com
 
+# Apply the database migrations, then start everything
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile migrate run --rm --build migrate
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
@@ -121,12 +167,12 @@ If you add a public route that needs neither feature, list it in `PUBLIC_ROUTES`
 
 ## Adding optional components
 
-Everything in STACK.md's **Optional Additions** — Dev & Ops Tooling, Platform Services, UI & App Libraries — is added on demand via the `add-stack-component` Claude Code skill (`.claude/skills/add-stack-component/`), not pre-installed.
+STACK.md's **Optional Additions** lists picks for Dev & Ops Tooling, Platform Services, and UI & App Libraries. Many are [already included](#whats-included); the others are added on demand via the `add-stack-component` Claude Code skill (`.claude/skills/add-stack-component/`): Vercel AI SDK, Motion, dnd-kit, date-fns, driver.js, CASL, Turborepo, Changesets, SOPS, GlitchTip, Umami, SeaweedFS, and more.
 
 **Usage:** in Claude Code, just ask — e.g.:
 
 ```
-Add Stripe and Recharts to this project
+Add Motion and dnd-kit to this project
 ```
 ```
 /add-stack-component
@@ -143,7 +189,7 @@ If you don't name specific components, it asks which category and which items in
 
 The skill never substitutes a different tool than what STACK.md specifies — if it thinks something better exists now, it'll ask rather than silently swap it in. Per-component install/integration details live in `.claude/skills/add-stack-component/references/` (one file per category) if you want to read them yourself before asking.
 
-See [STACK.md](./STACK.md) for the full list of 30+ optional integrations and the reasoning behind each pick.
+See [STACK.md](./STACK.md) for the full list and the reasoning behind each pick.
 
 **🔗 Live demo → [next-js-stack-starter-2026.vercel.app](https://next-js-stack-starter-2026.vercel.app/)** (public site only: the demo runs without a database, so sign-in and the dashboard are disabled)
 
